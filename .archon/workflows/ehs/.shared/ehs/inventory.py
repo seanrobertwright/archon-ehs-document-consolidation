@@ -154,7 +154,7 @@ class Inventory:
                 visited.add(key)
                 entries = sorted(os.scandir(long_path(directory)), key=lambda e: e.name)
             except OSError as exc:
-                self._enum_error(root, directory, f"cannot list directory: {exc.strerror or exc}")
+                self._enum_error(root, directory, f"cannot list directory: {exc.strerror or type(exc).__name__}")
                 errors += 1
                 continue
             dirs += 1
@@ -174,7 +174,7 @@ class Inventory:
                     if not entry.is_file(follow_symlinks=False):
                         continue
                 except OSError as exc:
-                    self._enum_error(root, path, f"cannot stat entry: {exc}")
+                    self._enum_error(root, path, f"cannot stat entry: {exc.strerror or type(exc).__name__}")
                     errors += 1
                     continue
                 if limit is not None and taken >= limit:
@@ -392,9 +392,9 @@ class Inventory:
         mismatch = sorted(p for p in expected if p in actual and actual[p] != expected[p])
         extra = sorted(p for p in actual if p not in expected)
         for path in missing:
-            db.add_exception(self.conn, self.run_id, "inventory", None, "transfer_missing", f"in manifest, absent from snapshot: {path}")
+            db.add_exception(self.conn, self.run_id, "inventory", f"path:{legacy.name}:{path}", "transfer_missing", f"in manifest, absent from snapshot: {path}")
         for path in mismatch:
-            db.add_exception(self.conn, self.run_id, "inventory", None, "transfer_hash_mismatch", f"bytes differ from manifest: {path}")
+            db.add_exception(self.conn, self.run_id, "inventory", f"path:{legacy.name}:{path}", "transfer_hash_mismatch", f"bytes differ from manifest: {path}")
         self.conn.commit()
         status = "complete" if not missing and not mismatch else "incomplete"
         return {"status": status, "expected": len(expected), "missing": len(missing), "mismatch": len(mismatch), "extra": len(extra)}

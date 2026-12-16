@@ -560,6 +560,31 @@ class AIAndMCP(unittest.TestCase):
 
 
 class Safety(unittest.TestCase):
+    def test_restricted_transfer_and_folder_errors_redacted(self):
+        info = fresh()
+        try:
+            set_config_raw(info, "[run]", '[[restricted]]\nroot = "legacy"\nglob = "HR/**"\nboundary = "restricted-hr"\n\n[run]')
+            manifest = info["base"] / "transfer.sha256"
+            manifest.write_text("0" * 64 + "  HR/Brindlewood review.pdf\n" + "1" * 64 + "  Safety/Gone.pdf\n", encoding="utf-8")
+            set_config_raw(info, 'incoming = "inputs/incoming"', 'incoming = "inputs/incoming"\ntransfer_manifest = "transfer.sha256"')
+            locked = info["roots"]["legacy"] / "HR" / "Grimsby locked"
+            locked.mkdir(parents=True)
+            info["blocked"] = locked
+            if os.name == "nt":
+                subprocess.run(["icacls", str(locked), "/deny", f"{os.getenv('USERNAME', '')}:(RD)"], capture_output=True, check=False)
+            else:
+                os.chmod(locked, 0)
+            run_id = run(info)
+            candidate = load(info["config"]).staging / run_id
+            reports = "".join(p.read_text(encoding="utf-8") for p in (candidate / "reports").glob("*") if p.is_file())
+            self.assertNotIn("Brindlewood", reports)
+            self.assertNotIn("Grimsby", reports)
+            self.assertIn("Safety/Gone.pdf", reports, "general-boundary transfer gaps stay visible")
+            self.assertIn("withheld_restricted", reports)
+            self.assertIn("(restricted location)", reports)
+        finally:
+            cleanup(info)
+
     def test_restricted_requirement_text_never_becomes_a_finding(self):
         info = fresh()
         try:

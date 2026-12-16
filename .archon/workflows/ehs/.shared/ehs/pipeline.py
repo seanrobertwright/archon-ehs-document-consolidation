@@ -280,8 +280,24 @@ def _visible_exceptions(cfg: Config, conn, run_id: str, model) -> dict:
     hidden_subjects |= {r["sha256"] for r in conn.execute("SELECT DISTINCT sha256 FROM occurrences WHERE run_id=? AND sha256 IS NOT NULL", (run_id,))}
     hidden_subjects -= visible_subjects
     shown, withheld = [], 0
+    def path_boundary(subject: str) -> str:
+        _, root_name, rel = subject.split(":", 2)
+        try:
+            return boundary_for(cfg, cfg.root(root_name), rel)
+        except KeyError:
+            return "unknown"
+
     for row in db.rows(conn, "SELECT stage, subject, code, message FROM exceptions WHERE run_id=? ORDER BY stage, code", (run_id,)):
-        if row["subject"] in hidden_subjects:
+        subject = row["subject"]
+        if subject is None:
+            # Unknown scope: keep the code, never a message that might name a restricted path.
+            shown.append({**row, "message": "(detail withheld: exception has no subject to check access against)"})
+        elif subject.startswith("path:"):
+            if path_boundary(subject) in model.grants:
+                shown.append(row)
+            else:
+                withheld += 1
+        elif subject in hidden_subjects:
             withheld += 1
         else:
             shown.append(row)
@@ -296,7 +312,7 @@ def _visible_exceptions(cfg: Config, conn, run_id: str, model) -> dict:
         if boundary in model.grants:
             enum_shown.append(row)
         else:
-            enum_shown.append({"root": row["root"], "relpath": "(restricted location)", "error": row["error"]})
+            enum_shown.append({"root": row["root"], "relpath": "(restricted location)", "error": row["error"].split(":", 1)[0]})
     return {"enumeration_errors": enum_shown, "exceptions_detail": shown}
 
 
