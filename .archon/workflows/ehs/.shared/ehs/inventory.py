@@ -9,6 +9,7 @@ import email
 import email.policy
 import io
 import os
+import re
 import sqlite3
 import stat as stat_mod
 import zipfile
@@ -373,6 +374,7 @@ class Inventory:
             return {"status": "unknown", "reason": "no prior transfer manifest supplied"}
         legacy = next(r for r in self.cfg.roots if r.role == "legacy")
         expected: dict[str, str] = {}
+        invalid = 0
         for line in manifest.read_text(encoding="utf-8", errors="replace").splitlines():
             line = line.strip()
             if not line or line.startswith("#"):
@@ -380,7 +382,11 @@ class Inventory:
             parts = line.split(None, 1)
             if len(parts) != 2 or len(parts[0]) != 64:
                 continue
-            expected[parts[1].lstrip("*").replace("\\", "/")] = parts[0].lower()
+            clean = clean_relpath(parts[1].lstrip("*"))
+            if clean is None:
+                invalid += 1  # never echo the raw path: it may name a restricted location
+                continue
+            expected[clean] = parts[0].lower()
         actual = {
             row["relpath"]: row["sha256"]
             for row in self.conn.execute(
@@ -391,6 +397,9 @@ class Inventory:
         missing = sorted(p for p in expected if p not in actual)
         mismatch = sorted(p for p in expected if p in actual and actual[p] != expected[p])
         extra = sorted(p for p in actual if p not in expected)
+        if invalid:
+            db.add_exception(self.conn, self.run_id, "inventory", f"path:{legacy.name}:", "transfer_manifest_invalid_lines",
+                             f"{invalid} manifest line(s) were not clean relative paths and were ignored")
         for path in missing:
             db.add_exception(self.conn, self.run_id, "inventory", f"path:{legacy.name}:{path}", "transfer_missing", f"in manifest, absent from snapshot: {path}")
         for path in mismatch:
@@ -398,6 +407,17 @@ class Inventory:
         self.conn.commit()
         status = "complete" if not missing and not mismatch else "incomplete"
         return {"status": status, "expected": len(expected), "missing": len(missing), "mismatch": len(mismatch), "extra": len(extra)}
+
+
+def clean_relpath(text: str) -> str | None:
+    """The root-relative POSIX form inventory uses, or None for absolute, escaping or empty paths."""
+    text = text.strip().replace("\\", "/")
+    if not text or text.startswith("/") or re.match(r"^[A-Za-z]:", text):
+        return None
+    parts = [p for p in text.split("/") if p not in ("", ".")]
+    if not parts or any(p == ".." for p in parts):
+        return None
+    return "/".join(parts)
 
 
 def _inside(child: Path, parent: Path) -> bool:

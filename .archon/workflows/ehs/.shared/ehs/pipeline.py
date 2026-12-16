@@ -281,9 +281,16 @@ def _visible_exceptions(cfg: Config, conn, run_id: str, model) -> dict:
     hidden_subjects -= visible_subjects
     shown, withheld = [], 0
     def path_boundary(subject: str) -> str:
+        from .inventory import clean_relpath
+
         _, root_name, rel = subject.split(":", 2)
+        if rel == "":
+            return "general"  # a summary row about the root itself, carrying no path
+        clean = clean_relpath(rel)
+        if clean is None or clean != rel:
+            return "unknown"  # fail closed: an unparsed path is never shown
         try:
-            return boundary_for(cfg, cfg.root(root_name), rel)
+            return boundary_for(cfg, cfg.root(root_name), clean)
         except KeyError:
             return "unknown"
 

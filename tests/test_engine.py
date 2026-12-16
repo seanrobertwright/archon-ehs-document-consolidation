@@ -565,7 +565,9 @@ class Safety(unittest.TestCase):
         try:
             set_config_raw(info, "[run]", '[[restricted]]\nroot = "legacy"\nglob = "HR/**"\nboundary = "restricted-hr"\n\n[run]')
             manifest = info["base"] / "transfer.sha256"
-            manifest.write_text("0" * 64 + "  HR/Brindlewood review.pdf\n" + "1" * 64 + "  Safety/Gone.pdf\n", encoding="utf-8")
+            manifest.write_text("0" * 64 + "  HR/Brindlewood review.pdf\n" + "2" * 64 + "  ./HR/Ashcombe notes.pdf\n"
+                                + "3" * 64 + "  HR\\Pellworth.pdf\n" + "4" * 64 + "  /HR/Tollard.pdf\n" + "5" * 64 + "  Safety/../HR/Quenby.pdf\n"
+                                + "1" * 64 + "  Safety/Gone.pdf\n", encoding="utf-8")
             set_config_raw(info, 'incoming = "inputs/incoming"', 'incoming = "inputs/incoming"\ntransfer_manifest = "transfer.sha256"')
             locked = info["roots"]["legacy"] / "HR" / "Grimsby locked"
             locked.mkdir(parents=True)
@@ -577,7 +579,9 @@ class Safety(unittest.TestCase):
             run_id = run(info)
             candidate = load(info["config"]).staging / run_id
             reports = "".join(p.read_text(encoding="utf-8") for p in (candidate / "reports").glob("*") if p.is_file())
-            self.assertNotIn("Brindlewood", reports)
+            for marker in ("Brindlewood", "Ashcombe", "Pellworth", "Tollard", "Quenby"):
+                self.assertNotIn(marker, reports)
+            self.assertIn("transfer_manifest_invalid_lines", reports)
             self.assertNotIn("Grimsby", reports)
             self.assertIn("Safety/Gone.pdf", reports, "general-boundary transfer gaps stay visible")
             self.assertIn("withheld_restricted", reports)
