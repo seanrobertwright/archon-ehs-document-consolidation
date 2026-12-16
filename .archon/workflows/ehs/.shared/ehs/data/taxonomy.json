@@ -1,0 +1,45 @@
+{
+  "version": "1",
+  "programs": {
+    "lockout-tagout": {"label": "Lockout Tagout", "terms": ["lockout", "tagout", "lock out", "energy control", "energy isolation", "hazardous energy", "loto"], "iso": ["45001:8.1.2"]},
+    "hazard-communication": {"label": "Hazard Communication", "terms": ["hazard communication", "safety data sheet", "sds", "chemical inventory", "ghs label", "secondary container label"], "iso": ["45001:8.1.2"]},
+    "respiratory-protection": {"label": "Respiratory Protection", "terms": ["respirator", "respiratory protection", "fit test", "cartridge change"], "iso": ["45001:8.1.2"]},
+    "hearing-conservation": {"label": "Hearing Conservation", "terms": ["hearing conservation", "audiometric", "noise survey", "dba", "hearing protection"], "iso": ["45001:8.1.2"]},
+    "powered-industrial-trucks": {"label": "Powered Industrial Trucks", "terms": ["forklift", "powered industrial truck", "lift truck", "pre-shift truck inspection"], "iso": ["45001:8.1.2"]},
+    "confined-space": {"label": "Confined Space", "terms": ["confined space", "permit-required", "entry permit", "entrant", "attendant", "atmospheric testing"], "iso": ["45001:8.1.2"]},
+    "fall-protection": {"label": "Fall Protection", "terms": ["fall protection", "harness", "guardrail", "aerial lift", "ladder inspection", "anchorage"], "iso": ["45001:8.1.2"]},
+    "machine-guarding": {"label": "Machine Guarding", "terms": ["machine guarding", "point of operation", "press brake", "guard interlock", "light curtain"], "iso": ["45001:8.1.2"]},
+    "electrical-safety": {"label": "Electrical Safety", "terms": ["electrical safety", "arc flash", "nfpa 70e", "qualified electrical worker", "energized work"], "iso": ["45001:8.1.2"]},
+    "hot-work": {"label": "Hot Work", "terms": ["hot work", "welding", "cutting and brazing", "fire watch"], "iso": ["45001:8.1.2"]},
+    "emergency-preparedness": {"label": "Emergency Preparedness", "terms": ["emergency action", "evacuation", "fire extinguisher", "emergency response", "evacuation drill", "assembly point"], "iso": ["14001:8.2", "45001:8.2"]},
+    "incident-management": {"label": "Incident Management", "terms": ["incident report", "injury", "near miss", "incident investigation", "root cause", "osha 300", "recordable"], "iso": ["45001:10.2"]},
+    "ppe": {"label": "Personal Protective Equipment", "terms": ["personal protective equipment", "ppe hazard assessment", "safety glasses", "cut resistant gloves"], "iso": ["45001:8.1.2"]},
+    "ergonomics": {"label": "Ergonomics", "terms": ["ergonomic", "lifting", "repetitive motion", "workstation"], "iso": ["45001:8.1.2"]},
+    "contractor-safety": {"label": "Contractor Safety", "terms": ["contractor", "contractor orientation", "vendor safety", "contractor prequalification"], "iso": ["45001:8.1.4.2"]},
+    "hazardous-waste": {"label": "Hazardous Waste", "terms": ["hazardous waste", "waste manifest", "satellite accumulation", "universal waste", "rcra", "waste determination"], "iso": ["14001:8.1"]},
+    "air-permits": {"label": "Air Permits", "terms": ["air permit", "emissions", "stack test", "title v", "voc emissions"], "iso": ["14001:6.1.3"]},
+    "stormwater": {"label": "Stormwater", "terms": ["stormwater", "swppp", "outfall", "npdes", "storm water"], "iso": ["14001:8.1"]},
+    "spill-prevention": {"label": "Spill Prevention", "terms": ["spill", "spcc", "secondary containment", "oil storage", "spill kit"], "iso": ["14001:8.2"]},
+    "industrial-hygiene": {"label": "Industrial Hygiene", "terms": ["exposure monitoring", "industrial hygiene", "air sampling", "silica", "exposure assessment"], "iso": ["45001:9.1"]}
+  },
+  "functions": {
+    "document-control": {"label": "Document Control", "terms": ["document control", "document register", "records retention", "controlled copy", "document numbering"], "iso": ["14001:7.5", "45001:7.5"]},
+    "legal-requirements": {"label": "Legal and Other Requirements", "terms": ["legal register", "compliance obligations", "legal and other requirements", "regulatory register"], "iso": ["14001:6.1.3", "45001:6.1.3"]},
+    "internal-audit": {"label": "Internal Audit", "terms": ["internal audit", "audit checklist", "audit report", "nonconformity", "corrective action"], "iso": ["14001:9.2", "45001:9.2"]},
+    "management-review": {"label": "Management Review", "terms": ["management review", "review meeting minutes", "review inputs"], "iso": ["14001:9.3", "45001:9.3"]},
+    "training-competence": {"label": "Training and Competence", "terms": ["training matrix", "competence", "training record", "sign-in sheet", "training attendance"], "iso": ["14001:7.2", "45001:7.2"]},
+    "risk-assessment": {"label": "Risk Assessment", "terms": ["risk assessment", "aspects and impacts", "hazard identification", "job hazard analysis", "jha"], "iso": ["14001:6.1.2", "45001:6.1.2"]},
+    "ehs-policy": {"label": "EHS Policy", "terms": ["ehs policy", "environmental policy", "health and safety policy", "policy statement"], "iso": ["14001:5.2", "45001:5.2"]}
+  },
+  "doc_types": {
+    "procedure": ["procedure", "purpose", "scope", "responsibilities", "steps", "instructions", "written program", "this program"],
+    "policy": ["policy statement", "this policy", "commitment"],
+    "standard": ["corporate standard", "all sites shall", "global standard", "minimum requirements"],
+    "plan": ["plan", "contingency", "prevention plan"],
+    "assessment": ["assessment", "audit findings", "recommendation", "observations", "gap assessment"],
+    "permit": ["permit no", "permit number", "permittee", "expiration date", "issued to"],
+    "regulation": ["cfr", "regulation", "code of federal regulations", "section 1910", "part 262"],
+    "training": ["training", "learning objectives", "quiz", "module"],
+    "minutes": ["minutes", "attendees", "action items"]
+  }
+}

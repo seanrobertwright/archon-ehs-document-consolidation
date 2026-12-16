@@ -1,0 +1,24 @@
+# A blocking release check failed: the run is cancelled at the blocked node and no summary is produced (red path).
+preflight:
+  ok: true
+  run_id: run-20260101T000000Z-abc123
+  ai_enabled: false
+  research_enabled: false
+  mode: full
+  warnings: []
+inventory: "{\"stage\":\"inventory\",\"status\":\"done\"}"
+extract: "{\"stage\":\"extract\",\"status\":\"done\"}"
+classify: "{\"stage\":\"classify\",\"status\":\"done\"}"
+relate: "{\"stage\":\"relate\",\"status\":\"done\"}"
+gaps: "{\"stage\":\"gaps\",\"status\":\"done\"}"
+layout: "{\"stage\":\"layout\",\"status\":\"done\"}"
+stage-copies: "{\"stage\":\"stage\",\"status\":\"done\"}"
+publish:
+  stage: publish
+  status: blocked
+  digest: "0000"
+fixture:
+  expect: cancelled
+  inputs:
+    config: C:/ehs/site.toml
+  reached: [blocked]

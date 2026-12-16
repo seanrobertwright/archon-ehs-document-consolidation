@@ -1,0 +1,45 @@
+# Hosted AI approved but the usage cap is already reached: no batch opens, the judge is skipped,
+# submit reports nothing remaining and the loop ends after one probe.
+preflight:
+  ok: true
+  run_id: run-20260101T000000Z-abc123
+  ai_enabled: true
+  research_enabled: false
+  mode: full
+  warnings: []
+inventory: '{"stage":"inventory","status":"done"}'
+extract: '{"stage":"extract","status":"done"}'
+classify: '{"stage":"classify","status":"done"}'
+cls-next:
+  has_batch: false
+  batch_id: ""
+  kind: classify
+  payload: ""
+cls-submit:
+  remaining: 0
+relate: '{"stage":"relate","status":"done"}'
+gaps: '{"stage":"gaps","status":"done"}'
+gap-next:
+  has_batch: false
+  batch_id: ""
+  kind: gap_review
+  payload: ""
+gap-submit:
+  remaining: 0
+layout: '{"stage":"layout","status":"done"}'
+stage-copies: '{"stage":"stage","status":"done"}'
+publish:
+  stage: publish
+  status: partial
+  digest: "0000"
+summary:
+  ready: true
+  status: partial
+  run_id: run-20260101T000000Z-abc123
+  digest: "0000"
+  candidate: C:/ehs/staging/run-20260101T000000Z-abc123
+fixture:
+  expect: completed
+  inputs:
+    config: C:/ehs/site.toml
+  reached: [cls-submit, gap-submit, summary]

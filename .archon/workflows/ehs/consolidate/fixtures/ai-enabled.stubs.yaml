@@ -1,0 +1,54 @@
+# Hosted AI and public research approved: both AI loops and the research node run before layout.
+preflight:
+  ok: true
+  run_id: run-20260101T000000Z-abc123
+  ai_enabled: true
+  research_enabled: true
+  mode: full
+  warnings: []
+inventory: "{\"stage\":\"inventory\",\"status\":\"done\"}"
+extract: "{\"stage\":\"extract\",\"status\":\"done\"}"
+classify: "{\"stage\":\"classify\",\"status\":\"done\"}"
+relate: "{\"stage\":\"relate\",\"status\":\"done\"}"
+gaps: "{\"stage\":\"gaps\",\"status\":\"done\"}"
+layout: "{\"stage\":\"layout\",\"status\":\"done\"}"
+stage-copies: "{\"stage\":\"stage\",\"status\":\"done\"}"
+cls-next:
+  has_batch: true
+  batch_id: batch-20260101T000000-abc123
+  kind: classify
+  payload: "{}"
+cls-judge:
+  results: [{item_id: "classify:x", subject: null, doc_type: reference, assessment: null, confidence: 0.4, reason: "stub"}]
+cls-submit:
+  remaining: 0
+gap-next:
+  has_batch: true
+  batch_id: batch-20260101T000000-def456
+  kind: gap_review
+  payload: "{}"
+gap-judge:
+  results: [{item_id: "gap:x", subject: null, doc_type: null, assessment: unclear, confidence: 0.5, reason: "stub"}]
+gap-submit:
+  remaining: 0
+research-plan:
+  has_items: true
+  payload: "{}"
+research:
+  results: [{rid: res-1, status: not_found}]
+research-record: '{"recorded": 1}'
+publish:
+  stage: publish
+  status: candidate
+  digest: "0000"
+summary:
+  ready: true
+  status: candidate
+  run_id: run-20260101T000000Z-abc123
+  digest: "0000"
+  candidate: C:/ehs/staging/run-20260101T000000Z-abc123
+fixture:
+  expect: completed
+  inputs:
+    config: C:/ehs/site.toml
+  reached: [cls-judge, cls-submit, gap-judge, research, research-record, summary]

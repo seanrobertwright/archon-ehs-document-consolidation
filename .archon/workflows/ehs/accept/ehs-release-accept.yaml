@@ -1,0 +1,79 @@
+name: ehs-release-accept
+description: |
+  The owner's separate acceptance action for an EHS staging candidate. Give the site config, the
+  engine run id, the manifest digest the owner reviewed, the decision (accept or reject) and the
+  owner id (human:<id>). The workflow re-verifies every file against the manifest, then pauses for
+  an explicit approval in the attention queue before it promotes anything. On accept it snapshots the
+  candidate, checks that Master has not drifted, swaps Master with a recoverable backup and moves the
+  current-release pointer. On reject it records the reason and leaves Master untouched. Accepting the
+  folder organization never approves a document or a finding.
+inputs:
+  config:
+    description: Absolute path to the site configuration TOML
+  run_id:
+    description: Engine run id of the candidate, for example run-20260101T000000Z-abc123
+  digest:
+    description: Manifest digest of the candidate the owner reviewed
+  decision:
+    description: accept or reject
+  by:
+    description: Owner id, for example human:jsmith
+  reason:
+    default: ""
+    description: Required when rejecting
+mutates_checkout: false
+observes: true
+returns: { node: act, outcome: done }
+
+nodes:
+  - id: verify
+    script: verify
+    runtime: uv
+    timeout: 1800000
+    with:
+      config: "$INPUTS.config"
+      run_id: "$INPUTS.run_id"
+      digest: "$INPUTS.digest"
+      decision: "$INPUTS.decision"
+      by: "$INPUTS.by"
+    output_format:
+      type: object
+      properties:
+        verified: { type: boolean }
+        decision: { type: string, enum: [accept, reject] }
+        summary: { type: string }
+      required: [verified, decision, summary]
+
+  - id: confirm
+    depends_on: [verify]
+    when: "$verify.output.decision == 'accept'"
+    wait:
+      attention: "$verify.output.summary"
+      form: approval
+
+  - id: declined
+    depends_on: [confirm]
+    when: "$confirm.output.decision == 'reject'"
+    cancel: "The owner declined the promotion at the confirmation step. Master is unchanged."
+
+  - id: act
+    script: act
+    runtime: uv
+    timeout: 3600000
+    depends_on: [verify, confirm]
+    trigger_rule: none_failed_min_one_success
+    when: "$verify.output.decision == 'reject' || $confirm.output.decision == 'approve'"
+    with:
+      config: "$INPUTS.config"
+      run_id: "$INPUTS.run_id"
+      digest: "$INPUTS.digest"
+      decision: "$verify.output.decision"
+      by: "$INPUTS.by"
+      reason: "$INPUTS.reason"
+    output_format:
+      type: object
+      properties:
+        done: { type: boolean }
+        decision: { type: string }
+        detail: { type: string }
+      required: [done, decision, detail]
