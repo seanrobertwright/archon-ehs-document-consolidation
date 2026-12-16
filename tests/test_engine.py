@@ -565,8 +565,14 @@ class Safety(unittest.TestCase):
         try:
             set_config_raw(info, "[run]", '[[restricted]]\nroot = "legacy"\nglob = "HR/**"\nboundary = "restricted-hr"\n\n[run]')
             manifest = info["base"] / "transfer.sha256"
+            (info["roots"]["legacy"] / "HR").mkdir(parents=True, exist_ok=True)
+            (info["roots"]["legacy"] / "HR" / "Kestrelmoor.txt").write_text("restricted hr note", encoding="utf-8")
             manifest.write_text("0" * 64 + "  HR/Brindlewood review.pdf\n" + "2" * 64 + "  ./HR/Ashcombe notes.pdf\n"
                                 + "3" * 64 + "  HR\\Pellworth.pdf\n" + "4" * 64 + "  /HR/Tollard.pdf\n" + "5" * 64 + "  Safety/../HR/Quenby.pdf\n"
+                                # Windows aliases of HR/ that string normalization would miss
+                                + "6" * 64 + "  HR./Sablewick.pdf\n" + "7" * 64 + "  HR /Dunmere.pdf\n" + "8" * 64 + "  HRFOLD~1/Ormsby.pdf\n"
+                                + "9" * 64 + "  HR/Kestrelmoor.txt\n"  # exists, wrong hash: a restricted mismatch
+                                + "a" * 64 + "  Safety/HazCom/HazCom Program.pdf\n"  # exists, wrong hash: a general mismatch
                                 + "1" * 64 + "  Safety/Gone.pdf\n", encoding="utf-8")
             set_config_raw(info, 'incoming = "inputs/incoming"', 'incoming = "inputs/incoming"\ntransfer_manifest = "transfer.sha256"')
             locked = info["roots"]["legacy"] / "HR" / "Grimsby locked"
@@ -579,11 +585,15 @@ class Safety(unittest.TestCase):
             run_id = run(info)
             candidate = load(info["config"]).staging / run_id
             reports = "".join(p.read_text(encoding="utf-8") for p in (candidate / "reports").glob("*") if p.is_file())
-            for marker in ("Brindlewood", "Ashcombe", "Pellworth", "Tollard", "Quenby"):
+            for marker in ("Brindlewood", "Ashcombe", "Pellworth", "Tollard", "Quenby", "Sablewick", "Dunmere", "Ormsby", "Kestrelmoor", "Gone.pdf"):
                 self.assertNotIn(marker, reports)
             self.assertIn("transfer_manifest_invalid_lines", reports)
             self.assertNotIn("Grimsby", reports)
-            self.assertIn("Safety/Gone.pdf", reports, "general-boundary transfer gaps stay visible")
+            self.assertIn("absent from the snapshot", reports, "missing entries are still counted")
+            self.assertIn("Safety/HazCom/HazCom Program.pdf", reports, "a general-boundary mismatch stays visible")
+            private = (load(info["config"]).state / f"transfer-missing-{run_id}.txt").read_text(encoding="utf-8")
+            self.assertIn("Safety/Gone.pdf", private)
+            self.assertIn("HR./Sablewick.pdf", private)
             self.assertIn("withheld_restricted", reports)
             self.assertIn("(restricted location)", reports)
         finally:

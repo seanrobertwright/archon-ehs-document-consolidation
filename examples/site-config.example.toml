@@ -42,7 +42,8 @@ accepted = "D:/EHS/accepted"              # immutable accepted snapshots and the
 master = "D:/EHS/Master"                  # editable Master; read-only during staging; may be absent on the first run
 incoming = "D:/EHS/Incoming"              # new material; beside Master, never inside it; never consumed or deleted
 # decisions = "D:/EHS/owner-corrections.json"     # optional validated owner corrections, imported at preflight
-# transfer_manifest = "D:/EHS/transfer.sha256"    # optional "sha256  relative/path" lines for the legacy snapshot
+# transfer_manifest = "D:/EHS/transfer.sha256"    # optional "sha256  relative/path" lines for the legacy snapshot;
+#                                                 # names of missing entries are written only to the private state folder
 
 # One [[roots]] entry per configured root. Roles: legacy, my_documents, corporate,
 # assessments, requirements, permits, records, new_intake. A root nested inside

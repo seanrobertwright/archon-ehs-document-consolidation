@@ -88,6 +88,9 @@ was read.
   file in Master open. Acceptance then stops, and `ehs recover` restores the previous Master.
 - **Publishing is the slowest stage at scale.** It writes one wiki page per document, writes the
   manifest and hashes every file in the candidate.
+- **Missing transfer-manifest entries are counted, not named, in reports.** A file absent from
+  the snapshot cannot be checked against the access rules, so its name goes only to
+  `<state>/transfer-missing-<run-id>.txt` in the private state folder.
 - **The manifest lists every file.** `manifest.json` names every file in the candidate,
   including the restricted tree, because acceptance verifies them all. Protect the candidate folder
   with file-system permissions, as you would the restricted files themselves.

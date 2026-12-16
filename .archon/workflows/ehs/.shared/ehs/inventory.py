@@ -400,10 +400,19 @@ class Inventory:
         if invalid:
             db.add_exception(self.conn, self.run_id, "inventory", f"path:{legacy.name}:", "transfer_manifest_invalid_lines",
                              f"{invalid} manifest line(s) were not clean relative paths and were ignored")
-        for path in missing:
-            db.add_exception(self.conn, self.run_id, "inventory", f"path:{legacy.name}:{path}", "transfer_missing", f"in manifest, absent from snapshot: {path}")
+        if missing:
+            # A missing path has no inventoried occurrence to check access against, and Windows path
+            # aliasing (trailing dots, short names, streams) defeats string matching. Fail closed:
+            # the general reports get a count; the names go to the owner's private state only.
+            private = self.cfg.state / f"transfer-missing-{self.run_id}.txt"
+            private.write_text("\n".join(missing) + "\n", encoding="utf-8")
+            db.add_exception(self.conn, self.run_id, "inventory", f"path:{legacy.name}:", "transfer_missing",
+                             f"{len(missing)} manifest entr(ies) absent from the snapshot; names are in the private state folder")
+        occ_ids = {row["relpath"]: row["occ_id"] for row in self.conn.execute(
+            "SELECT relpath, occ_id FROM occurrences WHERE run_id=? AND root=? AND kind='file'", (self.run_id, legacy.name))}
         for path in mismatch:
-            db.add_exception(self.conn, self.run_id, "inventory", f"path:{legacy.name}:{path}", "transfer_hash_mismatch", f"bytes differ from manifest: {path}")
+            # Tied to the real occurrence, so its access boundary decides who may see it.
+            db.add_exception(self.conn, self.run_id, "inventory", occ_ids[path], "transfer_hash_mismatch", f"bytes differ from manifest: {path}")
         self.conn.commit()
         status = "complete" if not missing and not mismatch else "incomplete"
         return {"status": status, "expected": len(expected), "missing": len(missing), "mismatch": len(mismatch), "extra": len(extra)}
