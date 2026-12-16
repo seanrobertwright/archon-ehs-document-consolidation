@@ -560,6 +560,38 @@ class AIAndMCP(unittest.TestCase):
 
 
 class Safety(unittest.TestCase):
+    def test_restricted_requirement_text_never_becomes_a_finding(self):
+        info = fresh()
+        try:
+            secret = "Each site shall maintain a confined space entry permit for vault 7 per the Quillfeather settlement."
+            (info["roots"]["records"] / "Medical" / "Settlement terms.txt").write_text(secret + " See Form MED-77.\n", encoding="utf-8")
+            # A sensitive note inside a requirements root is the path that reached findings before the fix.
+            (info["roots"]["requirements"] / "Injury claim notes.txt").write_text(
+                "Claim notes. Date of birth: 1970-01-01. The employer shall keep a confined space entry permit record for the Zarnow claim.\n",
+                encoding="utf-8")
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as z:
+                z.writestr("../Vexmoor escape.txt", "x")  # traversal exception about a restricted archive
+            (info["roots"]["records"] / "Medical" / "Vexmoor archive.zip").write_bytes(buf.getvalue())
+            run_id = run(info)
+            candidate = info["cfg"].staging / run_id
+            conn = conn_for(info)
+            self.assertTrue(conn.execute("SELECT 1 FROM exceptions WHERE run_id=? AND message LIKE '%Vexmoor%'", (run_id,)).fetchone())
+            for row in conn.execute("SELECT data FROM findings WHERE run_id=?", (run_id,)):
+                self.assertNotIn("Quillfeather", row[0])
+                self.assertNotIn("Zarnow", row[0])
+                self.assertNotIn("MED-77", row[0])
+            for path in candidate.rglob("*"):
+                # manifest.json must list every file, the restricted tree included, to verify integrity.
+                if path.is_file() and "Restricted" not in path.parts and path.name != "manifest.json" and path.suffix in (".md", ".js", ".csv", ".json", ".html"):
+                    text = path.read_text(encoding="utf-8")
+                    self.assertNotIn("Quillfeather", text, path)
+                    self.assertNotIn("Zarnow", text, path)
+                    self.assertNotIn("Vexmoor", text, path)
+                    self.assertNotIn("MED-77", text, path)
+        finally:
+            cleanup(info)
+
     def test_archive_traversal_and_depth_bounded(self):
         info = fresh()
         try:

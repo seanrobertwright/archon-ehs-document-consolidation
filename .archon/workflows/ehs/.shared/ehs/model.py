@@ -108,6 +108,9 @@ def load(conn: sqlite3.Connection, run_id: str, grants: tuple[str, ...] = ("gene
             model.dependencies.append(dep)
     for row in db.rows(conn, "SELECT * FROM findings WHERE run_id=? ORDER BY program, finding_id", (run_id,)):
         data = json.loads(row["data"])
+        source = data.get("source") or {}
+        if source.get("sha256") and source["sha256"] not in model.by_sha:
+            continue  # defense in depth: a finding drawn from a withheld document is withheld too
         data["candidates"] = [c for c in data["candidates"] if c["sha256"] in model.by_sha]
         model.findings.append({"finding_id": row["finding_id"], "status": row["status"], "program": row["program"],
                                "program_label": subject_label(row["program"]), **data})

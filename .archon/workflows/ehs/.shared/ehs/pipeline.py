@@ -249,8 +249,7 @@ def publish(cfg: Config, conn, run_id: str) -> dict:
         "stages": [{"stage": s["stage"], "status": s["status"], "detail": s["detail"][:300]} for s in stages],
         "ai": {"enabled": cfg.hosted_ai, "provider": cfg.ai_provider, "usage": usage, "max_items": cfg.ai_max_items},
         "pending": release.pending_work(conn, run_id), "exceptions": release.exception_summary(conn, run_id),
-        "enumeration_errors": db.rows(conn, "SELECT root, relpath, error FROM enum_errors WHERE run_id=?", (run_id,)),
-        "exceptions_detail": db.rows(conn, "SELECT stage, subject, code, message FROM exceptions WHERE run_id=? ORDER BY stage, code", (run_id,)),
+        **_visible_exceptions(cfg, conn, run_id, model),
         "metrics": metrics, "qualifications": qualifications,
         "resume": (f"Interrupted? Rerun the same Archon run with `archon workflow resume <archon-run-id>`, or set run.mode = \"resume\" and "
                    f"run.resume_run_id = \"{run_id}\" in the site config and launch again. Completed stages are skipped; extraction reuses its cache."),
@@ -270,6 +269,35 @@ def publish(cfg: Config, conn, run_id: str) -> dict:
     conn.commit()
     return {"status": status, "digest": digest, "pages": wiki_result["pages"], "checks": {c["name"]: c["result"] for c in metrics["checks"]},
             "candidate": str(candidate), "findings": len(model.findings), "questions": len(model.questions)}
+
+
+def _visible_exceptions(cfg: Config, conn, run_id: str, model) -> dict:
+    """Exception rows for the general reports. Rows about withheld content keep only a count."""
+    from .config import boundary_for
+
+    visible_subjects = {o["occ_id"] for o in model.occurrences} | set(model.by_sha)
+    hidden_subjects = {r["occ_id"] for r in conn.execute("SELECT occ_id FROM occurrences WHERE run_id=?", (run_id,))}
+    hidden_subjects |= {r["sha256"] for r in conn.execute("SELECT DISTINCT sha256 FROM occurrences WHERE run_id=? AND sha256 IS NOT NULL", (run_id,))}
+    hidden_subjects -= visible_subjects
+    shown, withheld = [], 0
+    for row in db.rows(conn, "SELECT stage, subject, code, message FROM exceptions WHERE run_id=? ORDER BY stage, code", (run_id,)):
+        if row["subject"] in hidden_subjects:
+            withheld += 1
+        else:
+            shown.append(row)
+    if withheld:
+        shown.append({"stage": "all", "subject": None, "code": "withheld_restricted", "message": f"{withheld} exception(s) about access-restricted content withheld"})
+    enum_shown = []
+    for row in db.rows(conn, "SELECT root, relpath, error FROM enum_errors WHERE run_id=?", (run_id,)):
+        try:
+            boundary = boundary_for(cfg, cfg.root(row["root"]), row["relpath"])
+        except KeyError:
+            boundary = "general"
+        if boundary in model.grants:
+            enum_shown.append(row)
+        else:
+            enum_shown.append({"root": row["root"], "relpath": "(restricted location)", "error": row["error"]})
+    return {"enumeration_errors": enum_shown, "exceptions_detail": shown}
 
 
 def _check_dashboard_links(candidate: Path) -> int:

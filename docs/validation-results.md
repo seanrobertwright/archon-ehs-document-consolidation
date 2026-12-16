@@ -39,7 +39,8 @@ was read.
 - An unknown site fact: `applicability_unresolved`, with a question.
 - Malicious instructions in a document: treated as data and logged as an exception.
 - Restricted medical records and an auto-detected sensitive note: never in the wiki, dashboard,
-  reports, search or MCP results.
+  reports, search or MCP results. A "shall" sentence inside a sensitive requirements document
+  never becomes a finding, and exceptions about restricted content appear only as a count.
 - An archive path-traversal member rejected; XML entity declarations refused.
 - Interrupted resume, unchanged rerun (no re-hashing or re-extraction), and a personal-only item
   that survives a disconnected source.
@@ -87,5 +88,8 @@ was read.
   file in Master open. Acceptance then stops, and `ehs recover` restores the previous Master.
 - **Publishing is the slowest stage at scale.** It writes one wiki page per document, writes the
   manifest and hashes every file in the candidate.
+- **The manifest lists every file.** `manifest.json` names every file in the candidate,
+  including the restricted tree, because acceptance verifies them all. Protect the candidate folder
+  with file-system permissions, as you would the restricted files themselves.
 - **The animated walkthrough uses the dashboard's own design rules.** The optional
   `explainer-animations` skill is not installed on this machine.

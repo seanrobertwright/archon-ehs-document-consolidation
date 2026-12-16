@@ -68,6 +68,8 @@ def _subject_terms(subject: str) -> list[str]:
 def _sentence_components(conn, run_id: str, docs: dict, role: str, basis: str) -> list[dict]:
     out = []
     for sha, doc in sorted(docs.items()):
+        if doc["sensitivity"] != "normal":
+            continue  # restricted or sensitive text never becomes a finding title, quote or landing notice
         roles = doc["_roles"]
         if role == "corporate" and doc["authority"] != "corporate":
             continue
@@ -169,7 +171,7 @@ def run(cfg: Config, conn: sqlite3.Connection, run_id: str) -> dict:
     components += _sentence_components(conn, run_id, docs, "assessments", "assessment recommendation")
     referencing: dict[str, list[str]] = defaultdict(list)
     for dep in db.rows(conn, "SELECT * FROM dependencies WHERE run_id=? AND kind='form_reference' AND status='unlocated' ORDER BY sha256", (run_id,)):
-        if dep["sha256"] in docs:
+        if dep["sha256"] in docs and docs[dep["sha256"]]["sensitivity"] == "normal":
             referencing[dep["target"]].append(dep["sha256"])
     for target, shas in sorted(referencing.items()):
         doc = docs[shas[0]]

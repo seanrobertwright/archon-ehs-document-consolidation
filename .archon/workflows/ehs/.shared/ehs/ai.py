@@ -91,6 +91,11 @@ def next_batch(cfg: Config, conn: sqlite3.Connection, run_id: str, kind: str | N
             if finding is None:
                 continue
             data = json.loads(finding["data"])
+            source_sha = (data.get("source") or {}).get("sha256")
+            if source_sha:
+                source = conn.execute("SELECT sensitivity FROM docs WHERE run_id=? AND sha256=?", (run_id, source_sha)).fetchone()
+                if source is None or source["sensitivity"] != "normal":
+                    continue
             items.append({"item_id": row["item_id"], "kind": "gap_review", "expected": data["title"], "component_kind": data["kind"],
                           "candidates": [{"title": c["title"], "doc_type": c["doc_type"], "excerpts": [e["excerpt"] for e in c["evidence"]]} for c in data["candidates"][:3]]})
     payload = {
