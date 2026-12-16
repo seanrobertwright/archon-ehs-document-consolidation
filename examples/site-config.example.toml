@@ -1,0 +1,112 @@
+# Site configuration for the ehs-document-consolidation Archon workflow.
+#
+# Generated from EHS-Run-Brief.md. Every value below describes a fictional site;
+# replace them locally. Keep the filled copy, documents, state and releases out
+# of this public repository: the engine refuses state, staging or accepted
+# folders inside a Git working tree.
+#
+# Paths may be absolute, relative to this file, or WSL-style (/mnt/e/...). The
+# engine translates /mnt/<drive>/ paths on Windows and drive paths under WSL.
+
+[site]
+name = "Northwind Fabrication (fictional)"
+jurisdictions = ["US-federal", "US-OH"]          # jurisdictions the owner confirms; never inferred
+industry = "Metal fabrication and powder coating"
+workforce = 240
+shifts = 3
+operations = ["laser cutting", "press brakes", "welding", "powder coating", "shipping"]
+contractors = "Maintenance and roofing contractors several times a year"
+certifications = ["ISO 14001 (goal)", "ISO 45001 (goal)"]
+goals = "Organize EHS documents and find documentation gaps before certification. Quality documents count as EHS references where relevant. The online medical management system is out of scope."
+
+# Site facts decide whether a suggested-practice component applies. Use "yes",
+# "no" or "unknown". Unknown facts become applicability questions; nothing is
+# inferred from the industry or product description.
+[site.facts]
+hazardous_energy_servicing = "yes"
+hazardous_chemicals = "yes"
+forklifts = "yes"
+employees_on_site = "yes"
+work_at_height = "unknown"
+permit_required_confined_spaces = "unknown"
+noise_above_action_level = "unknown"
+respirators_required = "unknown"
+hazardous_waste_generator = "unknown"
+oil_storage_above_threshold = "unknown"
+industrial_stormwater_permit = "unknown"
+
+[paths]
+state = "D:/EHS/private-state"            # required; persistent private state outside all inputs
+staging = "D:/EHS/staging"                # required; candidates are written here, one folder per run
+accepted = "D:/EHS/accepted"              # immutable accepted snapshots and the CURRENT.json pointer
+master = "D:/EHS/Master"                  # editable Master; read-only during staging; may be absent on the first run
+incoming = "D:/EHS/Incoming"              # new material; beside Master, never inside it; never consumed or deleted
+# decisions = "D:/EHS/owner-corrections.json"     # optional validated owner corrections, imported at preflight
+# transfer_manifest = "D:/EHS/transfer.sha256"    # optional "sha256  relative/path" lines for the legacy snapshot
+
+# One [[roots]] entry per configured root. Roles: legacy, my_documents, corporate,
+# assessments, requirements, permits, records, new_intake. A root nested inside
+# another keeps the most specific role and records the outer one as well.
+[[roots]]
+name = "legacy"
+role = "legacy"
+path = "D:/EHS/intake/legacy-snapshot"     # required: local read-only copy from the portable drive
+
+[[roots]]
+name = "mydocs"
+role = "my_documents"
+path = "D:/EHS/intake/legacy-snapshot/Users/EHS Coordinator/My Documents"
+
+[[roots]]
+name = "corporate"
+role = "corporate"
+path = "D:/EHS/intake/corporate-standards"
+
+[[roots]]
+name = "assessments"
+role = "assessments"
+path = "D:/EHS/intake/assessments"
+
+[[roots]]
+name = "requirements"
+role = "requirements"
+path = "D:/EHS/intake/regulations-and-iso"   # supplied regulation excerpts and licensed ISO texts, if permitted
+
+[[roots]]
+name = "permits"
+role = "permits"
+path = "D:/EHS/intake/permits"
+required = false                             # optional roots that are absent are reported, not fatal
+
+[[roots]]
+name = "records"
+role = "records"
+path = "D:/EHS/intake/records"
+access = "general"                           # default access boundary for this root
+
+# Restricted collections: matching paths become their own access boundary,
+# staged under release/Restricted/<boundary>/ and hidden from general views.
+[[restricted]]
+root = "records"
+glob = "Medical/**"
+boundary = "restricted-medical"
+
+[run]
+mode = "pilot"                 # pilot | full | resume | incremental
+pilot_limit = 300              # files per root in pilot mode
+# resume_run_id = "run-20260101T000000Z-abc123"
+hosted_ai = "off"              # "approved" sends bounded batches of permitted text to the provider Archon uses
+# ai_provider = "claude"       # label recorded in the receipt
+# ai_permitted_classes = ["general"]
+ai_max_items = 500             # usage cap: items sent to the model per run
+ai_batch_size = 20
+public_research = false        # generic public queries only; no internal text, identifiers or filenames
+max_archive_depth = 3
+max_archive_members = 5000
+max_archive_mb = 512
+
+[query]
+grants = ["general"]           # access boundaries the read-only CLI and MCP adapter may show
+
+[mcp]
+enabled = false                # the stdio MCP adapter refuses to start unless this is true

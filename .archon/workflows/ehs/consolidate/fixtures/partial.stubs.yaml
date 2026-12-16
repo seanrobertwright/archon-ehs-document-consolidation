@@ -1,0 +1,30 @@
+# Partial completion: unreadable inputs qualify the candidate; the run still completes with a reviewable partial candidate.
+preflight:
+  ok: true
+  run_id: run-20260101T000000Z-abc123
+  ai_enabled: false
+  research_enabled: false
+  mode: full
+  warnings: []
+inventory: "{\"stage\":\"inventory\",\"status\":\"done\"}"
+extract: "{\"stage\":\"extract\",\"status\":\"done\"}"
+classify: "{\"stage\":\"classify\",\"status\":\"done\"}"
+relate: "{\"stage\":\"relate\",\"status\":\"done\"}"
+gaps: "{\"stage\":\"gaps\",\"status\":\"done\"}"
+layout: "{\"stage\":\"layout\",\"status\":\"done\"}"
+stage-copies: "{\"stage\":\"stage\",\"status\":\"done\"}"
+publish:
+  stage: publish
+  status: partial
+  digest: "0000"
+summary:
+  ready: true
+  status: partial
+  run_id: run-20260101T000000Z-abc123
+  digest: "0000"
+  candidate: C:/ehs/staging/run-20260101T000000Z-abc123
+fixture:
+  expect: completed
+  inputs:
+    config: C:/ehs/site.toml
+  reached: [summary]

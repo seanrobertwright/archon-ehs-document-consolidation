@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:">
+<title>EHS collection review</title>
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#d9dde5;--bg:#f7f8fa;--card:#fff;--accent:#1f5fbf;
+--s-located:#2e7d4f;--s-partial_topic_coverage:#7fa94b;--s-corporate_only:#8a6bbf;--s-possible_match:#c9962b;--s-not_located:#c4513b;--s-search_incomplete:#7a7f8a;--s-applicability_unresolved:#4f8fb3}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:1rem 1.5rem}
+header h1{margin:0;font-size:1.25rem}header p{margin:.25rem 0 0;color:var(--muted)}
+nav{display:flex;gap:.25rem;flex-wrap:wrap;padding:.5rem 1.5rem;background:var(--card);border-bottom:1px solid var(--line)}
+nav a{padding:.4rem .8rem;border-radius:6px;color:var(--ink);text-decoration:none}nav a[aria-current=page]{background:var(--accent);color:#fff}
+main{padding:1.25rem 1.5rem;max-width:90rem}section.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.25rem;margin-bottom:1rem}
+h2{font-size:1.1rem;margin:.2rem 0 .8rem}h3{font-size:1rem;margin:1rem 0 .5rem}
+table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid var(--line);padding:.35rem .5rem;text-align:left;vertical-align:top}th{background:#eef1f6;position:sticky;top:0}
+.num{text-align:right;font-variant-numeric:tabular-nums}.muted{color:var(--muted)}
+.bar{display:flex;height:22px;border-radius:4px;overflow:hidden;background:#eceff4}.bar span{display:block;height:100%}
+.chip{display:inline-block;padding:0 .45rem;border-radius:999px;font-size:.8rem;color:#fff}
+.heat td.cell{text-align:center;font-variant-numeric:tabular-nums;min-width:5.5rem}
+.filters{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end;margin-bottom:.75rem}.filters label{display:flex;flex-direction:column;font-size:.8rem;color:var(--muted)}
+select,input[type=search]{font:inherit;padding:.3rem .4rem;border:1px solid var(--line);border-radius:6px;min-width:10rem}
+button{font:inherit;padding:.35rem .8rem;border-radius:6px;border:1px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer}button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);color:#fff}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(22rem,1fr));gap:1rem}
+.walk{position:relative;min-height:18rem}.walk .panel{opacity:.15;transition:opacity .45s ease,transform .45s ease;transform:translateY(6px);border:1px solid var(--line);border-radius:8px;padding:.6rem .8rem;margin:.4rem 0;background:#fff}
+.walk .panel.on{opacity:1;transform:none}.walk .arrow{color:var(--muted);text-align:center}
+@media (prefers-reduced-motion: reduce){.walk .panel{transition:none;transform:none}}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header><h1 id="title">EHS collection review</h1><p id="subtitle" class="muted"></p></header>
+<nav aria-label="Views">
+  <a href="#overview">Overview</a><a href="#programs">Programs</a><a href="#gaps">Gaps</a><a href="#walkthrough">Walkthrough</a>
+</nav>
+<main id="main" tabindex="-1"></main>
+<script src="data/summary.js"></script>
+<script src="data/files.js"></script>
+<script>
+"use strict";
+const S = (window.EHS||{}).summary, FILES = (window.EHS||{}).files||{};
+const STATUSES=["located","partial_topic_coverage","corporate_only","possible_match","not_located","search_incomplete","applicability_unresolved"];
+const main=document.getElementById('main');
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs||{})){if(v==null)continue;if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v);}for(const c of kids){if(c==null)continue;e.append(c instanceof Node?c:document.createTextNode(String(c)));}return e;}
+function safeHref(h){return (typeof h==='string'&&h&&!/^[a-z][a-z0-9+.-]*:/i.test(h)&&!h.startsWith('//'))?h:null;}
+function link(text,href){const h=safeHref(href);return h?el('a',{href:h},text):el('span',{},text);}
+function chip(s){return el('span',{class:'chip',style:`background:var(--s-${s})`},s.replace(/_/g,' '));}
+function table(head,rows,caption){const t=el('table');if(caption)t.append(el('caption',{class:'sr'},caption));const tr=el('tr');head.forEach(h=>tr.append(el('th',{scope:'col'},h)));t.append(el('thead',{},tr));const tb=el('tbody');rows.forEach(r=>{const row=el('tr');r.forEach(c=>row.append(c instanceof Node?el('td',{},c):el('td',{class:typeof c==='number'?'num':null},c==null?'':String(c))));tb.append(row);});t.append(tb);return t;}
+function bar(parts,total,label){const b=el('div',{class:'bar',role:'img','aria-label':label});parts.forEach(([k,v])=>{if(v>0)b.append(el('span',{style:`width:${(100*v/Math.max(total,1)).toFixed(2)}%;background:var(--s-${k},#8892a0)`,title:`${k}: ${v}`}));});return b;}
+const loaded={};
+function loadProgram(key){return new Promise((res,rej)=>{const name='program:'+key;if((window.EHS||{})[name])return res(window.EHS[name]);const f=FILES[key];if(!f)return rej(new Error('no data file'));const s=el('script',{src:f});s.onload=()=>res(window.EHS[name]);s.onerror=()=>rej(new Error('failed to load '+f));document.body.append(s);});}
+
+function overview(){
+  const T=S.totals;main.append(el('section',{class:'card'},el('h2',{},'Collection at a glance'),
+    table(['Measure','Count'],[["Documents (distinct contents, visible)",T.documents],["Source occurrences (visible)",T.occurrences],["Documents withheld by access restriction",T.withheld_documents],["Occurrences withheld by access restriction",T.withheld_occurrences],["Document families",T.families],["Exact-duplicate clusters",S.duplicate_clusters],["Documents that could not be read",T.unextracted],["Unclassified documents without relationships",S.orphans],["Findings",T.findings]],'Collection totals')));
+  const sc=S.status_counts||{};const total=Object.values(sc).reduce((a,b)=>a+b,0);
+  main.append(el('section',{class:'card'},el('h2',{},'Findings by status (documentation coverage, not compliance)'),
+    bar(STATUSES.map(s=>[s,sc[s]||0]),total,'Findings by status chart; the table below has the same numbers'),
+    table(['Status','Findings','Share of '+total],STATUSES.map(s=>[chip(s),sc[s]||0,total?((100*(sc[s]||0)/total).toFixed(0)+'%'):'—']),'Findings by status')));
+  const ages=S.ages||{};const ageTotal=Object.values(ages).reduce((a,b)=>a+b,0);const maxA=Math.max(1,...Object.values(ages));
+  const ageRows=Object.entries(ages).map(([y,n])=>[y,n,el('div',{class:'bar',role:'presentation',style:'width:12rem'},el('span',{style:`width:${100*n/maxA}%;background:#4f6fa8`}))]);
+  main.append(el('section',{class:'card'},el('h2',{},'Age distribution by content date (unknown kept)'),table(['Year','Documents','Bar'],ageRows,'Documents by year'),el('p',{class:'muted'},`Denominator: ${ageTotal} visible documents.`)));
+  main.append(el('section',{class:'card'},el('h2',{},'Release checks'),table(['Check','Result','Numerator / denominator','Exceptions'],(S.metrics||[]).map(m=>[m.name,m.result,`${m.numerator} / ${m.denominator}`,m.exceptions]),'Release checks')));
+  main.append(el('section',{class:'card'},el('h2',{},'Highest-impact questions'),table(['Impact','Kind','Question'],(S.questions||[]).map(q=>[q.impact,q.kind,q.text]),'Questions')));
+}
+
+function programs(){
+  const sec=el('section',{class:'card'},el('h2',{},'Program readiness by documentation component'),el('p',{class:'muted'},'Each cell: located / denominator of expected components of that kind; other statuses on hover and in the program view. No compliance scores.'));
+  const kinds=['procedure','plan','form','record'];
+  const rows=S.programs.map(p=>{const cells=kinds.map(k=>{const r=p.readiness[k];if(!r||!r.denominator)return el('span',{class:'muted'},'—');const other=STATUSES.filter(s=>s!=='located'&&r[s]).map(s=>`${s} ${r[s]}`).join(', ');return el('span',{title:other||'all located'},`${r.located} / ${r.denominator}`);});
+    return [link(p.label,'#program/'+encodeURIComponent(p.key)),p.documents,p.corporate,p.forms,p.records,p.working,...cells];});
+  sec.append(table(['Program or function','Docs','Corporate','Forms','Records','Working',...kinds.map(k=>k+' located')],rows,'Program readiness'));
+  main.append(sec);
+}
+
+async function program(key){
+  main.append(el('p',{},link('← all programs','#programs')));
+  let P;try{P=await loadProgram(key);}catch(e){main.append(el('p',{},String(e.message)));return;}
+  main.append(el('h2',{},P.label));
+  const docs=P.docs;const uniq=f=>[...new Set(docs.map(f))].sort();
+  const state={type:'',authority:'',lifecycle:'',role:'',q:''};
+  const filt=el('div',{class:'filters'});
+  function sel(name,label,opts){const id='f-'+name;const s=el('select',{id,onchange:e=>{state[name]=e.target.value;render();}},el('option',{value:''},'all'),...opts.map(o=>el('option',{value:o},o)));filt.append(el('label',{for:id},label,s));}
+  sel('type','Document type',uniq(d=>d.type));sel('authority','Authority',uniq(d=>d.authority));sel('lifecycle','Lifecycle',uniq(d=>d.lifecycle));sel('role','Source role',[...new Set(docs.flatMap(d=>d.roles))].sort());
+  const search=el('input',{type:'search',id:'f-q',oninput:e=>{state.q=e.target.value.toLowerCase();render();}});filt.append(el('label',{for:'f-q'},'Search title or path',search));
+  const count=el('p',{class:'muted','aria-live':'polite'});const holder=el('div');
+  const secDocs=el('section',{class:'card'},el('h3',{},'Documents'),filt,count,holder);main.append(secDocs);
+  function render(){const rows=docs.filter(d=>(!state.type||d.type===state.type)&&(!state.authority||d.authority===state.authority)&&(!state.lifecycle||d.lifecycle===state.lifecycle)&&(!state.role||d.roles.includes(state.role))&&(!state.q||(d.title+' '+d.sources.join(' ')).toLowerCase().includes(state.q)));
+    count.textContent=`${rows.length} of ${docs.length} documents shown`;holder.textContent='';
+    holder.append(table(['Title','Type','Authority','Lifecycle','Rev','Signed','Date','Copies','Open','Wiki'],rows.slice(0,500).map(d=>[d.title,d.type,d.authority,d.lifecycle,d.rev,d.signed,d.date||'unknown',d.copies,link('staged copy',d.href),link('page',d.wiki)]),'Documents'));
+    if(rows.length>500)holder.append(el('p',{class:'muted'},'First 500 shown; refine the filters.'));}
+  render();
+  main.append(el('section',{class:'card'},el('h3',{},'Findings'),table(['Status','Expected component','Kind','Basis','Best candidate','Landing folder','Decision','Page'],P.findings.map(f=>[chip(f.status),f.title,f.kind,f.basis,f.best?f.best.title:'—',f.destination,f.decision||'',link('finding',f.wiki)]),'Findings')));
+  const byId=Object.fromEntries([...docs,...P.neighbours].map(d=>[d.id,d]));
+  const fam={};docs.forEach(d=>{if(d.family)(fam[d.family]=fam[d.family]||[]).push(d);});
+  main.append(el('section',{class:'card'},el('h3',{},'Families (near matches, editions, signed variants, format pairs)'),table(['Family','Members'],Object.entries(fam).map(([k,v])=>[k,v.map(d=>`${d.title} (rev ${d.rev||'?'}, ${d.signed})`).join(' · ')]),'Families')));
+  main.append(el('section',{class:'card'},el('h3',{},'Relationships (local neighbourhood)'),graph(P.edges,byId),table(['From','Relationship','To'],P.edges.slice(0,300).map(e=>[(byId[e.a]||{}).title||e.a,e.kind.replace(/_/g,' '),(byId[e.b]||{}).title||e.b]),'Relationships')));
+  main.append(el('section',{class:'card'},el('h3',{},'Dependencies and references'),table(['Document','Target','Kind','Status'],P.dependencies.map(d=>[(byId[d.doc]||{}).title||d.doc,d.target,d.kind,d.status]),'Dependencies')));
+}
+
+function graph(edges,byId){
+  const ids=[...new Set(edges.flatMap(e=>[e.a,e.b]))].slice(0,40);if(!ids.length)return el('p',{class:'muted'},'No relationships.');
+  const W=640,H=320,cx=W/2,cy=H/2,R=Math.min(W,H)/2-40;const pos={};ids.forEach((id,i)=>{const a=2*Math.PI*i/ids.length;pos[id]=[cx+R*Math.cos(a),cy+R*Math.sin(a)];});
+  const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','Relationship graph; the table below lists every edge');svg.style.maxWidth='40rem';
+  edges.forEach(e=>{if(!pos[e.a]||!pos[e.b])return;const l=document.createElementNS(ns,'line');[['x1',pos[e.a][0]],['y1',pos[e.a][1]],['x2',pos[e.b][0]],['y2',pos[e.b][1]]].forEach(([k,v])=>l.setAttribute(k,v));l.setAttribute('stroke','#9aa4b5');svg.append(l);});
+  ids.forEach(id=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx',pos[id][0]);c.setAttribute('cy',pos[id][1]);c.setAttribute('r',6);c.setAttribute('fill','#1f5fbf');const t=document.createElementNS(ns,'title');t.textContent=(byId[id]||{}).title||id;c.append(t);svg.append(c);});
+  return svg;
+}
+
+async function gaps(){
+  const sec=el('section',{class:'card'},el('h2',{},'All findings'));main.append(sec);
+  const state={status:''};const holder=el('div');const id='g-status';
+  sec.append(el('div',{class:'filters'},el('label',{for:id},'Status',el('select',{id,onchange:e=>{state.status=e.target.value;draw();}},el('option',{value:''},'all'),...STATUSES.map(s=>el('option',{value:s},s))))),holder);
+  const all=[];for(const p of S.programs){try{const P=await loadProgram(p.key);P.findings.forEach(f=>all.push({...f,program:P.label}));}catch(e){}}
+  function draw(){holder.textContent='';const rows=all.filter(f=>!state.status||f.status===state.status);holder.append(el('p',{class:'muted','aria-live':'polite'},`${rows.length} of ${all.length} findings`),table(['Program','Status','Expected component','Applicability','Landing folder','Page'],rows.map(f=>[f.program,chip(f.status),f.title,f.applicability,f.destination,link('finding',f.wiki)]),'Findings'));}
+  draw();
+}
+
+function walkthroughView(){
+  const W=S.walkthrough;const sec=el('section',{class:'card'},el('h2',{},'From scattered copies to one reviewed document'));main.append(sec);
+  if(!W){sec.append(el('p',{},'No document in this run has several source occurrences, so there is nothing to walk through.'));return;}
+  const steps=[
+    ['Source occurrences',`${W.sources.length} places held the same bytes:`,W.sources],
+    ['One verified copy','Exact copies within an access boundary become one hash-verified staged copy:',[W.copy]],
+    ['Filed under its program','Classified by content into:',[W.program]],
+    ['Linked material','Related records, attachments or implementations:',W.linked.length?W.linked:['none linked']],
+    ['Finding','Screening result that cites it:',W.finding?[`${W.finding.title} — ${W.finding.status}`]:['not cited by a finding']],
+  ];
+  let i=0;const live=el('p',{'aria-live':'polite',class:'muted'});const box=el('div',{class:'walk'});
+  const panels=steps.map(([h,lead,items],n)=>{const p=el('div',{class:'panel'},el('strong',{},`${n+1}. ${h}`),el('div',{class:'muted'},lead),el('ul',{},...items.map(x=>el('li',{},x))));return p;});
+  panels.forEach((p,n)=>{box.append(p);if(n<panels.length-1)box.append(el('div',{class:'arrow','aria-hidden':'true'},'↓'));});
+  const prev=el('button',{type:'button',onclick:()=>go(i-1)},'Previous'),next=el('button',{type:'button',class:'primary',onclick:()=>go(i+1)},'Next'),all=el('button',{type:'button',onclick:()=>go(steps.length-1)},'Show all');
+  function go(n){i=Math.max(0,Math.min(steps.length-1,n));panels.forEach((p,k)=>p.classList.toggle('on',k<=i));prev.disabled=i===0;next.disabled=i===steps.length-1;live.textContent=`Step ${i+1} of ${steps.length}: ${steps[i][0]}`;}
+  sec.append(el('p',{},'Document: ',link(W.doc,W.href)),el('div',{},prev,' ',next,' ',all),live,box,el('p',{class:'muted'},'Use the buttons or the left and right arrow keys. The last step shows every panel.'));
+  sec.tabIndex=0;sec.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){go(i+1);e.preventDefault();}if(e.key==='ArrowLeft'){go(i-1);e.preventDefault();}});
+  go(0);
+}
+
+async function route(){
+  main.textContent='';const h=location.hash||'#overview';
+  document.querySelectorAll('nav a').forEach(a=>{if(h.startsWith(a.getAttribute('href')))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  if(!S){main.append(el('p',{},'Summary data missing.'));return;}
+  if(h.startsWith('#program/')){document.querySelector('nav a[href="#programs"]').setAttribute('aria-current','page');await program(decodeURIComponent(h.slice(9)));}
+  else if(h==='#programs')programs();else if(h==='#gaps')await gaps();else if(h==='#walkthrough')walkthroughView();else overview();
+}
+if(S){document.getElementById('title').textContent=(S.site.name||'EHS collection')+' — staged candidate review';document.getElementById('subtitle').textContent=`Run ${S.run_id} · generated ${S.generated_at} · findings concern documentation coverage and do not establish regulatory compliance`;}
+window.addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>

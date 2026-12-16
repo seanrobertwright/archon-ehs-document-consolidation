@@ -1,0 +1,8 @@
+# Preflight broke its result contract: the run fails at preflight before any stage runs (red path).
+preflight:
+  ok: true
+fixture:
+  expect: failed
+  fail-node: preflight
+  inputs:
+    config: C:/ehs/site.toml

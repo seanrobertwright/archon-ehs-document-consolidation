@@ -1,0 +1,329 @@
+name: ehs-document-consolidation
+description: |
+  Stage an EHS document collection from a validated site configuration (TOML, passed as the config
+  input). Runs unattended from intake to a reviewable candidate: inventory and hash every file
+  occurrence, extract text, classify by content, relate versions without merging them, screen for
+  missing documentation, propose a program and function layout merged with the owner's Master, stage
+  hash-verified copies, and publish an Obsidian-compatible OKF wiki, an offline dashboard, Markdown
+  and CSV reports and a manifest digest. It never asks questions mid-run and never promotes a
+  release; acceptance is the separate ehs-release-accept workflow. Findings concern documentation
+  coverage only and are not compliance determinations.
+inputs:
+  config:
+    description: Absolute path to the site configuration TOML (see examples/site-config.example.toml)
+  run_id:
+    default: ""
+    description: Optional engine run id to continue, for example run-20260101T000000Z-abc123
+mutates_checkout: false
+observes: true
+returns: { node: summary, outcome: ready }
+
+nodes:
+  - id: preflight
+    script: preflight
+    runtime: uv
+    timeout: 900000
+    with:
+      config: "$INPUTS.config"
+      run_id: "$INPUTS.run_id"
+    output_format:
+      type: object
+      properties:
+        ok: { type: boolean }
+        run_id: { type: string }
+        ai_enabled: { type: boolean }
+        research_enabled: { type: boolean }
+        mode: { type: string }
+        warnings: { type: array, items: { type: string } }
+      required: [ok, run_id, ai_enabled, research_enabled, mode, warnings]
+
+  - id: inventory
+    script: stage
+    runtime: uv
+    depends_on: [preflight]
+    with:
+      config: "$INPUTS.config"
+      run_id: "$preflight.output.run_id"
+      stage: inventory
+
+  - id: extract
+    script: stage
+    runtime: uv
+    deps: ["pypdf"]
+    depends_on: [inventory]
+    with:
+      config: "$INPUTS.config"
+      run_id: "$preflight.output.run_id"
+      stage: extract
+
+  - id: classify
+    script: stage
+    runtime: uv
+    depends_on: [extract]
+    with:
+      config: "$INPUTS.config"
+      run_id: "$preflight.output.run_id"
+      stage: classify
+
+  - id: ai-classify
+    depends_on: [classify]
+    when: "$preflight.output.ai_enabled == true"
+    loop_group:
+      max_iterations: 25
+      until_bash: 'rem=$cls-submit.output.remaining; [ "$rem" = "0" ]'
+      nodes:
+        - id: cls-next
+          script: ai_next
+          runtime: uv
+          with:
+            config: "$INPUTS.config"
+            run_id: "$preflight.output.run_id"
+            kind: classify
+          output_format:
+            type: object
+            properties:
+              has_batch: { type: boolean }
+              batch_id: { type: string }
+              kind: { type: string }
+              payload: { type: string }
+            required: [has_batch, batch_id, kind, payload]
+        # No tools: the model only sees the batch text and returns structured JSON.
+        - id: cls-judge
+          command: ai-judge
+          depends_on: [cls-next]
+          when: "$cls-next.output.has_batch == true"
+          model: small
+          context: fresh
+          allowed_tools: []
+          with:
+            batch: "$cls-next.output.payload"
+          output_format:
+            type: object
+            properties:
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    item_id: { type: string }
+                    subject: { type: [string, "null"] }
+                    doc_type: { type: [string, "null"] }
+                    assessment: { type: [string, "null"] }
+                    confidence: { type: number }
+                    reason: { type: string }
+                  required: [item_id, confidence, reason]
+            required: [results]
+        - id: cls-submit
+          script: ai_submit
+          runtime: uv
+          depends_on: [cls-next, cls-judge]
+          trigger_rule: none_failed_min_one_success
+          with:
+            config: "$INPUTS.config"
+            run_id: "$preflight.output.run_id"
+            kind: classify
+            batch_id: "$cls-next.output.batch_id"
+            answer: { from: "$cls-judge.output", if_skipped: "none" }
+          output_format:
+            type: object
+            properties:
+              remaining: { type: integer }
+            required: [remaining]
+
+  - id: relate
+    script: stage
+    runtime: uv
+    depends_on: [classify, ai-classify]
+    trigger_rule: none_failed_min_one_success
+    with:
+      config: "$INPUTS.config"
+      run_id: "$preflight.output.run_id"
+      stage: relate
+
+  - id: gaps
+    script: stage
+    runtime: uv
+    depends_on: [relate]
+    with:
+      config: "$INPUTS.config"
+      run_id: "$preflight.output.run_id"
+      stage: gaps
+
+  - id: ai-gap-review
+    depends_on: [gaps]
+    when: "$preflight.output.ai_enabled == true"
+    loop_group:
+      max_iterations: 25
+      until_bash: 'rem=$gap-submit.output.remaining; [ "$rem" = "0" ]'
+      nodes:
+        - id: gap-next
+          script: ai_next
+          runtime: uv
+          with:
+            config: "$INPUTS.config"
+            run_id: "$preflight.output.run_id"
+            kind: gap_review
+          output_format:
+            type: object
+            properties:
+              has_batch: { type: boolean }
+              batch_id: { type: string }
+              kind: { type: string }
+              payload: { type: string }
+            required: [has_batch, batch_id, kind, payload]
+        # No tools: the model only sees the batch text and returns structured JSON.
+        - id: gap-judge
+          command: ai-judge
+          depends_on: [gap-next]
+          when: "$gap-next.output.has_batch == true"
+          model: small
+          context: fresh
+          allowed_tools: []
+          with:
+            batch: "$gap-next.output.payload"
+          output_format:
+            type: object
+            properties:
+              results:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    item_id: { type: string }
+                    subject: { type: [string, "null"] }
+                    doc_type: { type: [string, "null"] }
+                    assessment: { type: [string, "null"] }
+                    confidence: { type: number }
+                    reason: { type: string }
+                  required: [item_id, confidence, reason]
+            required: [results]
+        - id: gap-submit
+          script: ai_submit
+          runtime: uv
+          depends_on: [gap-next, gap-judge]
+          trigger_rule: none_failed_min_one_success
+          with:
+            config: "$INPUTS.config"
+            run_id: "$preflight.output.run_id"
+            kind: gap_review
+            batch_id: "$gap-next.output.batch_id"
+            answer: { from: "$gap-judge.output", if_skipped: "none" }
+          output_format:
+            type: object
+            properties:
+              remaining: { type: integer }
+            required: [remaining]
+
+  - id: research-plan
+    script: research_plan
+    runtime: uv
+    depends_on: [gaps]
+    when: "$preflight.output.research_enabled == true"
+    with:
+      config: "$INPUTS.config"
+      run_id: "$preflight.output.run_id"
+    output_format:
+      type: object
+      properties:
+        has_items: { type: boolean }
+        payload: { type: string }
+      required: [has_items, payload]
+
+  # Web tools only: no shell, no file access. It sees generic public queries, never internal text.
+  - id: research
+    command: research
+    depends_on: [research-plan]
+    when: "$research-plan.output.has_items == true"
+    model: medium
+    context: fresh
+    allowed_tools: [WebSearch, WebFetch]
+    with:
+      plan: "$research-plan.output.payload"
+    output_format:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              rid: { type: string }
+              status: { type: string, enum: [found, not_found, retrieval_failed] }
+              url: { type: string }
+              jurisdiction: { type: string }
+              section: { type: string }
+              version: { type: string }
+              retrieved: { type: string }
+              kind: { type: string }
+              site_fact_or_question: { type: string }
+            required: [rid, status]
+      required: [results]
+
+  - id: research-record
+    script: research_record
+    runtime: uv
+    depends_on: [research-plan, research]
+    trigger_rule: none_failed_min_one_success
+    when: "$preflight.output.research_enabled == true"
+    with:
+      config: "$INPUTS.config"
+      run_id: "$preflight.output.run_id"
+      answer: { from: "$research.output", if_skipped: "none" }
+
+  - id: layout
+    script: stage
+    runtime: uv
+    depends_on: [gaps, ai-gap-review, research-record]
+    trigger_rule: none_failed_min_one_success
+    with:
+      config: "$INPUTS.config"
+      run_id: "$preflight.output.run_id"
+      stage: layout
+
+  - id: stage-copies
+    script: stage
+    runtime: uv
+    depends_on: [layout]
+    with:
+      config: "$INPUTS.config"
+      run_id: "$preflight.output.run_id"
+      stage: stage
+
+  - id: publish
+    script: stage
+    runtime: uv
+    depends_on: [stage-copies]
+    with:
+      config: "$INPUTS.config"
+      run_id: "$preflight.output.run_id"
+      stage: publish
+    output_format:
+      type: object
+      properties:
+        stage: { type: string }
+        status: { type: string, enum: [candidate, partial, blocked, skipped_complete, done] }
+        digest: { type: string }
+      required: [stage, status]
+
+  - id: blocked
+    depends_on: [publish]
+    when: "$publish.output.status == 'blocked'"
+    cancel: "The candidate failed a blocking release check (accountability, hash verification, traceability, source modification or broken links). See the candidate's reports/metrics.md. Nothing was promoted."
+
+  - id: summary
+    script: summary
+    runtime: uv
+    depends_on: [publish]
+    when: "$publish.output.status != 'blocked'"
+    with:
+      config: "$INPUTS.config"
+      run_id: "$preflight.output.run_id"
+    output_format:
+      type: object
+      properties:
+        ready: { type: boolean }
+        status: { type: string }
+        run_id: { type: string }
+        digest: { type: string }
+        candidate: { type: string }
+      required: [ready, status, run_id, digest, candidate]

@@ -1,0 +1,13 @@
+# Owner rejects: no confirmation pause, the rejection is recorded and Master is untouched.
+verify:
+  verified: true
+  decision: reject
+  summary: "Reject candidate"
+act:
+  done: true
+  decision: reject
+  detail: "{}"
+fixture:
+  expect: completed
+  inputs: {config: C:/ehs/site.toml, run_id: run-20260101T000000Z-abc123, digest: "0000", decision: reject, by: "human:owner", reason: "wrong layout for records"}
+  reached: [act]

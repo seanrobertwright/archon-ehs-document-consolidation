@@ -1,0 +1,12 @@
+# Owner declines at the confirmation pause: the run is cancelled before anything is promoted (red path).
+verify:
+  verified: true
+  decision: accept
+  summary: "Promote candidate?"
+confirm:
+  decision: reject
+  text: "not yet"
+fixture:
+  expect: cancelled
+  inputs: {config: C:/ehs/site.toml, run_id: run-20260101T000000Z-abc123, digest: "0000", decision: accept, by: "human:owner"}
+  reached: [declined]

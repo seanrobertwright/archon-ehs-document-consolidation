@@ -1,0 +1,20 @@
+{
+  "version": "1",
+  "note": "Suggested-practice components. Each applies only when the named site fact is 'yes'; 'unknown' becomes an applicability question, never an inference from industry.",
+  "components": [
+    {"id": "sp-loto-procedure", "program": "lockout-tagout", "kind": "procedure", "title": "Energy control (lockout/tagout) procedure", "terms": ["lockout", "energy control"], "applies_if": "hazardous_energy_servicing"},
+    {"id": "sp-loto-periodic-inspection", "program": "lockout-tagout", "kind": "record", "title": "Periodic inspection of energy control procedures", "terms": ["periodic inspection", "lockout"], "applies_if": "hazardous_energy_servicing"},
+    {"id": "sp-hazcom-program", "program": "hazard-communication", "kind": "procedure", "title": "Written hazard communication program", "terms": ["hazard communication"], "applies_if": "hazardous_chemicals"},
+    {"id": "sp-hazcom-inventory", "program": "hazard-communication", "kind": "record", "title": "Chemical inventory list", "terms": ["chemical inventory"], "applies_if": "hazardous_chemicals"},
+    {"id": "sp-pit-preshift-form", "program": "powered-industrial-trucks", "kind": "form", "title": "Forklift pre-shift inspection checklist (blank)", "terms": ["pre-shift", "forklift"], "applies_if": "forklifts"},
+    {"id": "sp-pit-operator-evaluation", "program": "powered-industrial-trucks", "kind": "record", "title": "Forklift operator evaluation records", "terms": ["operator evaluation", "forklift"], "applies_if": "forklifts"},
+    {"id": "sp-confined-space-permit", "program": "confined-space", "kind": "form", "title": "Confined space entry permit (blank)", "terms": ["entry permit", "confined space"], "applies_if": "permit_required_confined_spaces"},
+    {"id": "sp-hearing-audiometric", "program": "hearing-conservation", "kind": "record", "title": "Audiometric testing records", "terms": ["audiometric"], "applies_if": "noise_above_action_level"},
+    {"id": "sp-respirator-fit-test", "program": "respiratory-protection", "kind": "record", "title": "Respirator fit test records", "terms": ["fit test", "respirator"], "applies_if": "respirators_required"},
+    {"id": "sp-haz-waste-weekly", "program": "hazardous-waste", "kind": "record", "title": "Weekly hazardous waste area inspection log", "terms": ["weekly inspection", "hazardous waste"], "applies_if": "hazardous_waste_generator"},
+    {"id": "sp-fall-protection-procedure", "program": "fall-protection", "kind": "procedure", "title": "Fall protection procedure", "terms": ["fall protection", "harness"], "applies_if": "work_at_height"},
+    {"id": "sp-emergency-action-plan", "program": "emergency-preparedness", "kind": "plan", "title": "Emergency action plan", "terms": ["emergency action", "evacuation"], "applies_if": "employees_on_site"},
+    {"id": "sp-spcc-plan", "program": "spill-prevention", "kind": "plan", "title": "Spill prevention, control and countermeasure plan", "terms": ["spcc", "spill prevention"], "applies_if": "oil_storage_above_threshold"},
+    {"id": "sp-swppp", "program": "stormwater", "kind": "plan", "title": "Stormwater pollution prevention plan", "terms": ["stormwater pollution prevention", "swppp"], "applies_if": "industrial_stormwater_permit"}
+  ]
+}

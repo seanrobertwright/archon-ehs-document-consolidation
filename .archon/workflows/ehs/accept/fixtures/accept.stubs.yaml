@@ -1,0 +1,16 @@
+# Owner accepts: verification passes, the owner approves in the attention queue, the release is promoted.
+verify:
+  verified: true
+  decision: accept
+  summary: "Promote candidate run-20260101T000000Z-abc123?"
+confirm:
+  decision: approve
+  text: ""
+act:
+  done: true
+  decision: accept
+  detail: "{}"
+fixture:
+  expect: completed
+  inputs: {config: C:/ehs/site.toml, run_id: run-20260101T000000Z-abc123, digest: "0000", decision: accept, by: "human:owner"}
+  reached: [confirm, act]
