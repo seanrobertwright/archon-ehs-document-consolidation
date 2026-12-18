@@ -1,0 +1,36 @@
+# Publish the interactive explainer show (hackathon-show/present) to GitHub Pages.
+name: Publish explainer show
+
+on:
+  push:
+    branches: [main]
+    paths: ["hackathon-show/present/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read   # checkout
+      pages: write     # publish the site
+      id-token: write  # OIDC token that deploy-pages uses to authenticate the deployment
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: hackathon-show/present
+      - id: deployment
+        uses: actions/deploy-pages@v5

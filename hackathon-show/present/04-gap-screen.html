@@ -1,0 +1,283 @@
+<!doctype html><html><head><title>Gaps: coverage, not compliance</title><meta charset="utf-8"><style>*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#07090F}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#07090F;font-family:Inter,sans-serif}
+.scene{position:absolute;inset:0;opacity:0;overflow:hidden;color:#F5F7FB}
+.cam0{position:absolute;left:0;top:0;transform:translate(960px,540px)}
+.camz,.camc{position:absolute;left:0;top:0;transform-origin:0 0}
+@font-face{font-family:'Inter';src:url(fonts/inter-400.woff2) format('woff2');font-weight:400;font-style:normal}@font-face{font-family:'Inter';src:url(fonts/inter-500.woff2) format('woff2');font-weight:500;font-style:normal}@font-face{font-family:'Inter';src:url(fonts/inter-600.woff2) format('woff2');font-weight:600;font-style:normal}@font-face{font-family:'Inter';src:url(fonts/inter-700.woff2) format('woff2');font-weight:700;font-style:normal}@font-face{font-family:'Inter';src:url(fonts/inter-800.woff2) format('woff2');font-weight:800;font-style:normal}@font-face{font-family:'JetBrains Mono';src:url(fonts/jetbrains-mono-400.woff2) format('woff2');font-weight:400;font-style:normal}@font-face{font-family:'JetBrains Mono';src:url(fonts/jetbrains-mono-500.woff2) format('woff2');font-weight:500;font-style:normal}@font-face{font-family:'JetBrains Mono';src:url(fonts/jetbrains-mono-700.woff2) format('woff2');font-weight:700;font-style:normal}@font-face{font-family:'CC Mono';src:url(fonts/cascadia-mono-400.woff2) format('woff2');font-weight:400;font-style:normal}@font-face{font-family:'CC Mono';src:url(fonts/cascadia-mono-600.woff2) format('woff2');font-weight:600;font-style:normal}@font-face{font-family:'CC Mono';src:url(fonts/cascadia-mono-700.woff2) format('woff2');font-weight:700;font-style:normal}
+.ic svg{width:100%;height:100%;display:block}
+.sbg{position:absolute;inset:0;background:linear-gradient(to bottom,#07090f 0%,rgba(30,58,138,.42) 55%,#080a13 100%),#07090F}
+.a{position:absolute}
+.lbl{font-family:Inter;font-weight:700;color:#F5F7FB;letter-spacing:-0.01em;white-space:nowrap}
+.sub{font-family:Inter;font-weight:500;color:#93A1B8;white-space:nowrap}
+.mono{font-family:'JetBrains Mono',monospace;font-weight:500}
+.node{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#131C30;
+  border:3px solid currentColor;box-shadow:0 0 0 8px rgba(7,9,15,.9),0 0 34px -4px currentColor}
+.glow{position:absolute;border-radius:50%;opacity:0;pointer-events:none}
+.wdot{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;opacity:0}
+.tcard{position:absolute;width:74px;height:52px;border-radius:10px;background:#1B2A4A;border:2px solid #60A5FA;
+  box-shadow:0 0 22px rgba(96,165,250,.55);display:flex;flex-direction:column;justify-content:center;gap:7px;padding:0 11px}
+.tcard i{display:block;height:6px;border-radius:3px;background:rgba(219,234,254,.85)} .tcard i+i{width:60%;background:rgba(147,161,184,.8)}
+.tcard.or{background:#3A2216;border-color:#F0A07F;box-shadow:0 0 22px rgba(217,119,87,.55)}
+.panel{position:absolute;border-radius:22px;background:#0E1525;border:2px solid rgba(148,163,184,.28);box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.win{position:absolute;border-radius:16px;overflow:hidden;background:#0B111D;border:2px solid rgba(148,163,184,.30);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.wbar{height:44px;display:flex;align-items:center;gap:10px;padding:0 18px;background:#141C2C;border-bottom:1px solid rgba(148,163,184,.16)}
+.wbar b{width:13px;height:13px;border-radius:50%;display:block}
+.url{margin-left:16px;flex:1;height:28px;border-radius:8px;background:#0B111D;color:#93A1B8;font:500 18px 'JetBrains Mono';display:flex;align-items:center;padding:0 12px}
+.paper{position:absolute;overflow:hidden;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.08)}
+.paper img{display:block;width:100%;height:100%}
+.chip{position:absolute;display:flex;align-items:center;gap:14px;padding:12px 22px;border-radius:16px;background:#131C30;border:2px solid rgba(148,163,184,.28);
+  font:700 30px Inter;color:#F5F7FB;white-space:nowrap}
+
+.stn{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#131C30;border:3px solid currentColor;
+  box-shadow:0 0 0 8px rgba(7,9,15,.9),0 0 30px -6px currentColor}
+.pill{position:absolute;border-radius:12px;background:#0F1A2E;border:2px solid rgba(148,163,184,.45);overflow:hidden;opacity:0;display:flex;align-items:center;justify-content:center}
+.pill .bar{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:0 50%;transform:scaleX(0)}
+.pill .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 24px Inter;color:#93A1B8;white-space:nowrap}
+.pill .o{opacity:0;color:#F5F7FB}
+.box{position:absolute;border-radius:18px;background:rgba(15,23,42,.72);border:2px solid rgba(148,163,184,.22)}
+.card2{position:absolute;border-radius:24px;background:linear-gradient(180deg,#0E1A33,#0A1224);border:2px solid rgba(96,165,250,0.5);box-shadow:0 0 50px -14px rgba(59,130,246,0.6),0 24px 70px rgba(0,0,0,.5)}
+.chip2{position:absolute;height:48px;border-radius:12px;padding:0 16px;display:flex;align-items:center;gap:10px;font:600 25px Inter;white-space:nowrap;color:#F5F7FB;
+  background:#13203A;border:2px solid rgba(96,165,250,0.55)}
+.spark{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;opacity:0;z-index:60}
+.tag{position:absolute;font:800 26px 'JetBrains Mono';white-space:nowrap;text-align:center}
+.cap{position:absolute;font:600 26px Inter;color:#93A1B8;white-space:nowrap}
+.h1{position:absolute;font:800 44px Inter;color:#F5F7FB;letter-spacing:-0.02em;white-space:nowrap}
+.code{font-family:'JetBrains Mono',monospace}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#05070c}
+#stage{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+#hud{position:fixed;right:18px;bottom:14px;font:600 14px Inter,sans-serif;color:rgba(148,163,184,.55);display:none;z-index:9999;letter-spacing:.04em}
+#hud b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;background:rgba(148,163,184,.25)}
+#hud b.on{background:rgba(96,165,250,.9)}
+#help{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#0E1525;border:1px solid rgba(148,163,184,.3);border-radius:14px;
+  padding:22px 28px;font:500 16px/1.7 Inter,sans-serif;color:#cbd5e1;display:none;z-index:10000}
+#fade{position:fixed;inset:0;background:#05070c;opacity:0;pointer-events:none;transition:opacity .4s;z-index:9000}
+#pz{position:fixed;right:22px;top:18px;font:600 15px Inter,sans-serif;color:rgba(148,163,184,.6);opacity:0;z-index:9999;letter-spacing:.06em}
+#tlx{position:fixed;left:0;right:0;bottom:0;padding:0 20px 10px;background:linear-gradient(to top,rgba(5,7,12,.88) 40%,rgba(5,7,12,0));z-index:9500;pointer-events:none}
+#tlt{display:flex;justify-content:space-between;gap:30px;font:600 16px Inter,sans-serif;color:rgba(203,213,225,.85);padding-top:16px;margin-bottom:7px;white-space:nowrap}
+#tlt b{color:#93C5FD;font-weight:700} #tlt em{font-style:normal;color:rgba(148,163,184,.75);margin-right:8px}
+#tlr em{font:700 12px Inter,sans-serif;border:1px solid rgba(148,163,184,.45);border-radius:5px;padding:1px 6px;margin-right:9px;color:rgba(203,213,225,.85)} #tlr b{color:#FDE68A}
+#tlb{display:flex;gap:5px;height:7px;pointer-events:auto;cursor:pointer}
+.sg{position:relative;border-radius:4px;background:rgba(148,163,184,.22);overflow:hidden} .sg:hover{background:rgba(148,163,184,.4)}
+.sg i{position:absolute;left:0;top:0;bottom:0;width:0;background:#60A5FA;border-radius:4px} .sg.done i{width:100%;background:rgba(96,165,250,.5)}
+#help kbd{font:600 13px 'JetBrains Mono',monospace;background:#1e293b;border-radius:5px;padding:2px 7px;margin-right:8px;color:#e2e8f0}</style>
+<script src="lib/gsap.min.js"></script>
+<script src="lib/MotionPathPlugin.min.js"></script></head><body>
+<div id="stage"><div id="root" data-composition-id="04-gap-screen" data-start="0" data-duration="6.5" data-width="1920" data-height="1080">
+<div class="scene" id="s1"><div class="sbg"></div><div class="a" id="grp" style="left:0;top:0;width:1920px;height:1080px"><svg class="a" width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0;overflow:visible;z-index:3"><path id="le" d="M474,520 L526,520" fill="none" stroke="rgba(148,163,184,0.8)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><polygon id="leh" points="528.0,520.0 515.0,512.2 515.0,527.8" fill="rgba(148,163,184,0.9)" style="opacity:0"/><path id="flocated" d="M650,520 C700,520 696,328.0 746,328.0" fill="none" stroke="rgba(74,222,128,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><path id="fpartial" d="M650,520 C700,520 696,392.0 746,392.0" fill="none" stroke="rgba(45,212,191,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><path id="fpossible" d="M650,520 C700,520 696,456.0 746,456.0" fill="none" stroke="rgba(96,165,250,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><path id="fcorp" d="M650,520 C700,520 696,520.0 746,520.0" fill="none" stroke="rgba(167,139,250,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><path id="fnotloc" d="M650,520 C700,520 696,584.0 746,584.0" fill="none" stroke="rgba(251,191,36,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><path id="fincomplete" d="M650,520 C700,520 696,648.0 746,648.0" fill="none" stroke="rgba(148,163,184,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><path id="funres" d="M650,520 C700,520 696,712.0 746,712.0" fill="none" stroke="rgba(245,158,11,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><path id="ocorp" d="M1162,520.0 C1222,520.0 1234,494.0 1294,494.0" fill="none" stroke="#A78BFA" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><polygon id="ocorph" points="1296.0,494.0 1283.0,486.2 1283.0,501.8" fill="#A78BFA" style="opacity:0"/><path id="onotloc" d="M1162,584.0 C1222,584.0 1234,530.0 1294,530.0" fill="none" stroke="#FBBF24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><polygon id="onotloch" points="1296.0,530.0 1283.0,522.2 1283.0,537.8" fill="#FBBF24" style="opacity:0"/><path id="ounres" d="M1162,712.0 C1222,712.0 1234,742.0 1294,742.0" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><polygon id="ounresh" points="1296.0,742.0 1283.0,734.2 1283.0,749.8" fill="#F59E0B" style="opacity:0"/></svg><div class="card2" id="ex" data-box data-centre="x" style="left:100px;top:405.0px;width:360px;height:230px;opacity:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:5"><div class="ic" style="width:60px;height:60px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-file-question"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17h.01" />
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z" />
+  <path d="M9.1 9a3 3 0 0 1 5.82 1c0 2-3 3-3 3" />
+</svg>
+</div><div class="lbl" style="font-size:27px">Fire watch form</div><div class="sub" style="font-size:21px;white-space:normal;text-align:center;line-height:1.3;width:300px">Expected: the Hot Work Procedure refers to it</div></div><div class="glow" id="gs" style="left:490px;top:420px;width:200px;height:200px;background:radial-gradient(circle,rgba(96,165,250,0.5) 0%,rgba(96,165,250,0.16) 55%,rgba(96,165,250,0) 72%);z-index:8"></div><div class="stn" id="ns" style="left:540px;top:470px;width:100px;height:100px;color:#60A5FA;opacity:0;z-index:10"><div class="ic" style="width:50px;height:50px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-scan-search"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.9"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+  <circle cx="12" cy="12" r="3" />
+  <path d="m16 16-1.9-1.9" />
+</svg>
+</div></div><div class="a lbl" id="nsL" style="left:520.0px;top:582px;width:140px;text-align:center;font-size:22px;opacity:0;z-index:10">Search</div><div class="a" id="clocated" style="left:760px;top:303.0px;width:390px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(74,222,128,0.6);display:flex;align-items:center;gap:12px;padding:0 18px;opacity:0;z-index:5"><div style="width:14px;height:14px;border-radius:50%;background:#4ADE80;flex:none"></div><span class="lbl" style="font-size:22px;font-weight:600">Located</span></div><div class="a" id="cpartial" style="left:760px;top:367.0px;width:390px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(45,212,191,0.6);display:flex;align-items:center;gap:12px;padding:0 18px;opacity:0;z-index:5"><div style="width:14px;height:14px;border-radius:50%;background:#2DD4BF;flex:none"></div><span class="lbl" style="font-size:22px;font-weight:600">Partial topic coverage</span></div><div class="a" id="cpossible" style="left:760px;top:431.0px;width:390px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(96,165,250,0.6);display:flex;align-items:center;gap:12px;padding:0 18px;opacity:0;z-index:5"><div style="width:14px;height:14px;border-radius:50%;background:#60A5FA;flex:none"></div><span class="lbl" style="font-size:22px;font-weight:600">Possible match</span></div><div class="a" id="ccorp" style="left:760px;top:495.0px;width:390px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(167,139,250,0.6);display:flex;align-items:center;gap:12px;padding:0 18px;opacity:0;z-index:5"><div style="width:14px;height:14px;border-radius:50%;background:#A78BFA;flex:none"></div><span class="lbl" style="font-size:22px;font-weight:600">Corporate only</span></div><div class="a" id="cnotloc" style="left:760px;top:559.0px;width:390px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(251,191,36,0.6);display:flex;align-items:center;gap:12px;padding:0 18px;opacity:0;z-index:5"><div style="width:14px;height:14px;border-radius:50%;background:#FBBF24;flex:none"></div><span class="lbl" style="font-size:22px;font-weight:600">Not located</span></div><div class="a" id="cincomplete" style="left:760px;top:623.0px;width:390px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(148,163,184,0.6);display:flex;align-items:center;gap:12px;padding:0 18px;opacity:0;z-index:5"><div style="width:14px;height:14px;border-radius:50%;background:#94A3B8;flex:none"></div><span class="lbl" style="font-size:22px;font-weight:600">Search incomplete</span></div><div class="a" id="cunres" style="left:760px;top:687.0px;width:390px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(245,158,11,0.6);display:flex;align-items:center;gap:12px;padding:0 18px;opacity:0;z-index:5"><div style="width:14px;height:14px;border-radius:50%;background:#F59E0B;flex:none"></div><span class="lbl" style="font-size:22px;font-weight:600">Applicability unresolved</span></div><div class="cap" id="nb" style="left:760px;top:755.0px;width:390px;text-align:center;opacity:0">Never pass or fail</div><div class="box" id="land" data-box style="left:1310px;top:427.0px;width:510px;height:170px;box-sizing:border-box;border-color:rgba(251,191,36,0.5);padding:20px 24px;display:flex;flex-direction:column;justify-content:center;gap:12px;opacity:0;z-index:5"><div style="display:flex;align-items:center;gap:14px"><div class="ic" style="width:40px;height:40px;color:#FBBF24;flex:none"><svg
+  class="x-lucide lucide-folder-plus"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 10v6" />
+  <path d="M9 13h6" />
+  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+</svg>
+</div><span class="lbl" style="font-size:26px">Landing folder, ready</span></div><span class="mono" style="font-size:19px;color:rgba(251,191,36,0.95)">Programs/Hot Work/Templates/</span><div style="display:flex;align-items:center;gap:10px"><div class="ic" style="width:22px;height:22px;color:#93A1B8;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><span class="mono" style="font-size:18px;color:#93A1B8;font-variant-ligatures:none">_GENERATED-NOTICE-&lt;finding&gt;.md</span></div></div><div class="box" id="qq" data-box style="left:1310px;top:687.0px;width:510px;height:110px;box-sizing:border-box;border-color:rgba(245,158,11,0.5);padding:0 24px;display:flex;align-items:center;gap:16px;opacity:0;z-index:5"><div class="ic" style="width:40px;height:40px;color:#F59E0B;flex:none"><svg
+  class="x-lucide lucide-message-circle-question"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+  <path d="M12 17h.01" />
+</svg>
+</div><div style="display:flex;flex-direction:column;gap:6px"><span class="lbl" style="font-size:26px">Question queue</span><span class="sub" style="font-size:20px">A site fact for you to answer</span></div></div><div class="wdot" id="dot" style="width:20px;height:20px;left:-10.0px;top:-10.0px;background:#60A5FA;z-index:9;box-shadow:0 0 0 8px rgba(96,165,250,0.22),0 0 24px 5px rgba(96,165,250,0.6)"></div></div></div>
+</div></div><div id=fade></div><div id=pz>Paused</div><div id=hud></div><div id=tlx><div id=tlt><span id=tll></span><span id=tlr></span></div><div id=tlb></div></div><div id=help>It plays by itself step by step and stops on the finished picture.<br><kbd>Space</kbd>: freeze / resume<br><kbd>Right</kbd><kbd>Left</kbd> jump a step<br><kbd>R</kbd> from the start <kbd>End</kbd> the finished picture<br><kbd>M</kbd><kbd>Esc</kbd> back to the map &nbsp; <kbd>N</kbd><kbd>P</kbd> next / previous<br><kbd>H</kbd> step dots &nbsp; <kbd>?</kbd> this help</div><script>gsap.registerPlugin(MotionPathPlugin);window.__timelines=window.__timelines||{};gsap.config({force3D:true});var tl=gsap.timeline({paused:true});
+tl.set('#grp',{x:335},0.000);
+tl.fromTo('#ex',{opacity:0,scale:0.9},{opacity:1,scale:1,duration:0.5,ease:'power3.out',immediateRender:false},0.100);
+tl.set('#le',{opacity:1},0.500);tl.fromTo('#le',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.35,ease:'power2.inOut',immediateRender:false},0.500);
+tl.fromTo('#leh',{opacity:0},{opacity:1,duration:0.15,ease:'power3.out',immediateRender:false},0.800);
+tl.fromTo('#ns',{opacity:0,scale:0.6},{opacity:1,scale:1,duration:0.45,ease:'power3.out',immediateRender:false},0.600);
+tl.fromTo('#nsL',{opacity:0,y:8},{opacity:1,y:0,duration:0.4,ease:'power3.out',immediateRender:false},0.700);
+tl.set('#dot',{opacity:1},1.0);
+tl.fromTo('#dot',{motionPath:{path:'M280.0,520 L590,520',start:0,end:0}},{motionPath:{path:'M280.0,520 L590,520',start:0,end:1},duration:0.8,ease:'power1.inOut',immediateRender:false},1.000);
+tl.set('#dot',{opacity:0},1.8);
+tl.fromTo('#gs',{opacity:0},{opacity:1,duration:0.3,yoyo:true,repeat:1,repeatDelay:0.2,immediateRender:false},1.65);
+tl.set('#flocated',{opacity:1},2.000);tl.fromTo('#flocated',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.4,ease:'power2.inOut',immediateRender:false},2.000);
+tl.fromTo('#clocated',{opacity:0,x:-10},{opacity:1,x:0,duration:0.35,ease:'power3.out',immediateRender:false},2.200);
+tl.set('#fpartial',{opacity:1},2.040);tl.fromTo('#fpartial',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.4,ease:'power2.inOut',immediateRender:false},2.040);
+tl.fromTo('#cpartial',{opacity:0,x:-10},{opacity:1,x:0,duration:0.35,ease:'power3.out',immediateRender:false},2.250);
+tl.set('#fpossible',{opacity:1},2.080);tl.fromTo('#fpossible',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.4,ease:'power2.inOut',immediateRender:false},2.080);
+tl.fromTo('#cpossible',{opacity:0,x:-10},{opacity:1,x:0,duration:0.35,ease:'power3.out',immediateRender:false},2.300);
+tl.set('#fcorp',{opacity:1},2.120);tl.fromTo('#fcorp',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.4,ease:'power2.inOut',immediateRender:false},2.120);
+tl.fromTo('#ccorp',{opacity:0,x:-10},{opacity:1,x:0,duration:0.35,ease:'power3.out',immediateRender:false},2.350);
+tl.set('#fnotloc',{opacity:1},2.160);tl.fromTo('#fnotloc',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.4,ease:'power2.inOut',immediateRender:false},2.160);
+tl.fromTo('#cnotloc',{opacity:0,x:-10},{opacity:1,x:0,duration:0.35,ease:'power3.out',immediateRender:false},2.400);
+tl.set('#fincomplete',{opacity:1},2.200);tl.fromTo('#fincomplete',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.4,ease:'power2.inOut',immediateRender:false},2.200);
+tl.fromTo('#cincomplete',{opacity:0,x:-10},{opacity:1,x:0,duration:0.35,ease:'power3.out',immediateRender:false},2.450);
+tl.set('#funres',{opacity:1},2.240);tl.fromTo('#funres',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.4,ease:'power2.inOut',immediateRender:false},2.240);
+tl.fromTo('#cunres',{opacity:0,x:-10},{opacity:1,x:0,duration:0.35,ease:'power3.out',immediateRender:false},2.500);
+tl.fromTo('#nb',{opacity:0,y:8},{opacity:1,y:0,duration:0.4,ease:'power3.out',immediateRender:false},2.800);
+tl.to('#grp',{x:0,duration:0.6,ease:'power2.inOut'},3.900);
+tl.set('#ocorp',{opacity:1},4.500);tl.fromTo('#ocorp',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.5,ease:'power2.inOut',immediateRender:false},4.500);
+tl.fromTo('#ocorph',{opacity:0},{opacity:1,duration:0.15,ease:'power3.out',immediateRender:false},4.950);
+tl.set('#onotloc',{opacity:1},4.650);tl.fromTo('#onotloc',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.5,ease:'power2.inOut',immediateRender:false},4.650);
+tl.fromTo('#onotloch',{opacity:0},{opacity:1,duration:0.15,ease:'power3.out',immediateRender:false},5.100);
+tl.set('#ounres',{opacity:1},4.800);tl.fromTo('#ounres',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.5,ease:'power2.inOut',immediateRender:false},4.800);
+tl.fromTo('#ounresh',{opacity:0},{opacity:1,duration:0.15,ease:'power3.out',immediateRender:false},5.250);
+tl.fromTo('#land',{opacity:0,x:-16},{opacity:1,x:0,duration:0.45,ease:'power3.out',immediateRender:false},4.800);
+tl.fromTo('#qq',{opacity:0,x:-16},{opacity:1,x:0,duration:0.45,ease:'power3.out',immediateRender:false},5.100);
+tl.fromTo('#cnotloc',{boxShadow:'0 0 0 0 rgba(251,191,36,0)'},{boxShadow:'0 0 26px 2px rgba(251,191,36,.55)',duration:0.35,yoyo:true,repeat:1,immediateRender:false},4.500);
+tl.fromTo('#ccorp',{boxShadow:'0 0 0 0 rgba(167,139,250,0)'},{boxShadow:'0 0 26px 2px rgba(167,139,250,.55)',duration:0.35,yoyo:true,repeat:1,immediateRender:false},4.500);
+tl.fromTo('#cunres',{boxShadow:'0 0 0 0 rgba(245,158,11,0)'},{boxShadow:'0 0 26px 2px rgba(245,158,11,.55)',duration:0.35,yoyo:true,repeat:1,immediateRender:false},4.500);
+tl.set('#s1',{opacity:1},0);
+tl.set({},{},6.500);
+window.__timelines["04-gap-screen"]=tl;</script><script>
+(function(){
+  // Player: the first step plays when the page opens; every step then WAITS at its end until Space / Right; it stops
+  // picture END_HOLD s, fades and loops. Space (or a click) freezes / resumes. Right / Left jump a step. M or Esc: the map.
+  var NAME="04-gap-screen", BEATS=[0.0, 3.6, 6.5], PREV="03-ai-loop.html", NEXT="05-accept-gate.html", TITLE="Gaps: coverage, not compliance", LAB=["Start", "Seven statuses, never pass or fail", "Missing: a landing folder; unsure: a question"];
+  var STEP_HOLD=1.0, END_HOLD=5.0, LAST=BEATS.length-1;
+  var tl=window.__timelines[NAME]; var i=0, seg=null, timer=null, paused=false, holdEnd=0, waiting=false;   // waiting: at the end of a step, until Space
+  var stage=document.getElementById('stage'), fade=document.getElementById('fade'), hud=document.getElementById('hud'), pz=document.getElementById('pz');
+  function fit(){var s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform='translate('+((innerWidth-1920*s)/2)+'px,'+((innerHeight-1080*s)/2)+'px) scale('+s+')';}
+  addEventListener('resize',fit); fit();
+  var tlx=document.getElementById('tlx');
+  if(location.hash==='#still'){ tlx.style.display='none'; tl.pause(BEATS[LAST]); return; }          // the map's preview frames
+  if(location.hash==='#live' && window.__mkAmbient){   // the home screen's map: moving items, OFF by default, toggled from the presenter / map
+    tlx.style.display='none'; tl.pause(BEATS[LAST]); gsap.set(window.__ambientHide,{opacity:0});
+    var amb=window.__mkAmbient(), on=false, ch=null;
+    try{ on=localStorage.getItem('mapMotion')==='on'; amb.time(+localStorage.getItem('mapMotionT')||0); }catch(e){}
+    try{ ch=new BroadcastChannel('explainer-present'); }catch(e){}
+    function setOn(v){ on=v; document.body.classList.toggle('amboff',!on); amb.paused(!on);
+      try{ localStorage.setItem('mapMotion',on?'on':'off'); localStorage.setItem('mapMotionT',amb.time()); }catch(e){}
+      if(ch) ch.postMessage({type:'ambient-state',on:on}); }
+    setInterval(function(){ if(on){ try{ localStorage.setItem('mapMotionT',amb.time()); }catch(e){} } },500);
+    if(ch) ch.onmessage=function(m){ var d=m.data||{}; if(d.type==='ambient') setOn(d.on===undefined?!on:!!d.on);
+      else if(d.type==='ambient-query'||d.type==='hello') ch.postMessage({type:'ambient-state',on:on}); };
+    setOn(on); return; }
+  var bc=null; try{ bc=new BroadcastChannel('explainer-present'); }catch(e){}
+  function send(){ drawHud(); if(bc) bc.postMessage({type:'state',name:NAME,title:TITLE,step:(seg?Math.min(LAST,i+1):Math.max(1,i)),steps:LAST,paused:paused,waiting:waiting,next:(waiting&&i<LAST)?LAB[i+1]:''}); }
+  function drawHud(){var h='';for(var k=1;k<=LAST;k++)h+='<b class="'+(k<=i?'on':'')+'"></b>';hud.innerHTML=h; pz.style.opacity=paused?1:0;}
+  function clear(){ if(timer){clearTimeout(timer);timer=null;} if(seg){seg.kill();seg=null;} }
+  function runFrom(k){
+    clear(); i=k;
+    if(paused){ send(); return; }
+    if(i>=LAST){ tl.pause(BEATS[LAST]); send(); return; }   // no loop: it stays on the finished picture
+    seg=tl.tweenFromTo(tl.time(), BEATS[i+1], {ease:'none', onComplete:function(){ seg=null; i++; waiting = i<LAST; send(); }});
+    send();
+  }
+  function loop(){ fade.style.opacity=1; timer=setTimeout(function(){ tl.pause(0); fade.style.opacity=0; runFrom(0); }, 450); }
+  function jump(k){ clear(); waiting=false; i=Math.max(0,Math.min(LAST,k)); fade.style.opacity=0; tl.pause(BEATS[i]); runFrom(i); }
+  // Left, like a video player: restart this step, but within its first 1.5 s go to the previous one
+  function back(){ var into=tl.time()-BEATS[i]; jump(seg && into>1.5 ? i : i-1); }
+  // Right: mid-step, jump to the end of this step and freeze there; frozen at the end of a step, play the
+  // next one. Waiting between steps counts as the end of a step, so Right plays the next one at once.
+  function fwd(){
+    if(i>=LAST && !seg) return;                       // at the finished picture Right does nothing (N goes to the next animation)
+    if(waiting){ waiting=false; runFrom(i); return; }
+    var atMark = !seg || Math.abs(tl.time()-BEATS[i])<1e-3;
+    if(seg && !atMark){ clear(); i=Math.min(LAST,i+1); tl.pause(BEATS[i]); paused=false; waiting = i<LAST; send(); return; }
+    if(paused){ paused=false; runFrom(i); return; }
+    runFrom(i);
+  }
+  function toggle(){ if(waiting){ waiting=false; paused=false; runFrom(i); return; } if(i>=LAST && !seg) return; paused=!paused; if(paused){ if(seg) seg.pause(); if(timer){clearTimeout(timer);timer=null;} send(); }
+                     else { if(seg){ seg.resume(); send(); } else runFrom(i); } }
+  function go(url){ if(url) location.href=url; }
+  addEventListener('keydown',function(e){
+    var k=e.key; if(e.repeat) return;
+    if(k===' '){e.preventDefault();toggle();}
+    else if(k==='ArrowRight'||k==='PageDown'){e.preventDefault();fwd();}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();back();}
+    else if(k==='Home'||k==='r'||k==='R'){jump(0);}
+    else if(k==='End'){jump(LAST);}
+    else if(k==='n'||k==='N'){go(NEXT);}
+    else if(k==='p'||k==='P'){go(PREV);}
+    else if(k==='m'||k==='M'||k==='Escape'||k==='Backspace'){go('index.html');}
+    else if(k==='h'||k==='H'){tlx.style.display=tlx.style.display==='none'?'block':'none';}
+    else if(k==='?'){var hp=document.getElementById('help');hp.style.display=hp.style.display==='block'?'none':'block';}
+  });
+  // no click-to-freeze (12/1 pm): a click only gives the window focus, so the arrow keys reach the steps
+  if(bc) bc.onmessage=function(m){ var d=m.data||{}; if(d.type==='open') go(d.name+'.html'); else if(d.type==='toggle') toggle(); else if(d.type==='fwd') fwd(); else if(d.type==='back') back(); else if(d.type==='map') go('index.html');
+                                     else if(d.type==='next') go(NEXT); else if(d.type==='prev') go(PREV);
+                                     else if(d.type==='hello') send(); };
+  // the timeline: one segment per step, sized by its length; click a segment to jump there
+  var tlb=document.getElementById('tlb'), tll=document.getElementById('tll'), tlr=document.getElementById('tlr'), segs=[];
+  for(var k=0;k<LAST;k++){ var d=document.createElement('div'); d.className='sg'; d.style.flex=(BEATS[k+1]-BEATS[k])+' 1 0'; d.title=LAB[k+1];
+    d.innerHTML='<i></i>'; (function(k){ d.addEventListener('click',function(e){ e.stopPropagation(); jump(k); }); })(k); tlb.appendChild(d); segs.push(d); }
+  function fmtS(x){ x=Math.max(0,Math.ceil(x)); return x>=60 ? Math.floor(x/60)+':'+('0'+(x%60)).slice(-2) : x+' s'; }
+  function hold(){ return timer && holdEnd>performance.now() ? (holdEnd-performance.now())/1000 : 0; }
+  function tick(){
+    var t=tl.time(), k=0; while(k<LAST-1 && t>=BEATS[k+1]-1e-3) k++;
+    var atEnd = i>=LAST && !seg;
+    for(var j=0;j<LAST;j++){ var f=segs[j].firstChild; segs[j].className='sg'+(j<k||atEnd?' done':'');
+      f.style.width = (j===k && !atEnd) ? Math.max(0,Math.min(1,(t-BEATS[j])/(BEATS[j+1]-BEATS[j])))*100+'%' : ''; }
+    // the step being played (or just reached): step s covers BEATS[s-1] < t <= BEATS[s]  (12/1 pm fix: it showed the last
+    // step REACHED, so it said "Step 1" all through step 2)
+    var s=1; while(s<LAST && t>BEATS[s]+1e-3) s++;
+    tll.innerHTML = (paused?'<b>Frozen</b> · ':'') + 'Step '+s+' of '+LAST+' · '+LAB[s];
+    tlr.innerHTML = waiting && i<LAST ? '<em>Space</em> Next: <b>'+LAB[i+1]+'</b>' : (i>=LAST && !seg ? '<span style="color:rgba(148,163,184,.75)">The end. N: next animation</span>' : '');
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  tl.pause(0); setTimeout(function(){ runFrom(0); }, 350);
+})();
+</script></body></html>

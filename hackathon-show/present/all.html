@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><title>EHS document consolidation with Archon</title><style>@font-face{font-family:Inter;src:url(fonts/inter-500.woff2) format('woff2');font-weight:500}@font-face{font-family:Inter;src:url(fonts/inter-700.woff2) format('woff2');font-weight:700}
+body{margin:0;background:#07090F;color:#F5F7FB;font-family:Inter,sans-serif;padding:36px 48px 90px}
+h1{font-size:30px;margin:0 0 6px} .sub{color:#93A1B8;font-size:15px;margin-bottom:12px}
+h2{font-size:18px;color:#60A5FA;margin:28px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{display:block;background:#0E1525;border:2px solid rgba(148,163,184,.18);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none}
+.card img,.noimg{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#0b1220}
+.card .t{padding:10px 14px 2px;font-weight:700;font-size:16px} .card .w{color:#60A5FA;margin-right:8px}
+.card .m{padding:0 14px 12px;color:#5B6B86;font-size:13px} .card.sel{border-color:#60A5FA;box-shadow:0 0 0 3px rgba(96,165,250,.35)}
+.back{position:fixed;right:40px;top:30px;font:700 15px Inter;color:#E2E8F0;background:#13203A;border:1px solid rgba(96,165,250,.5);border-radius:9px;padding:9px 14px;text-decoration:none;z-index:5}
+kbd{font:600 12px monospace;background:#1e293b;border-radius:4px;padding:1px 6px}
+</style></head><body><h1>EHS document consolidation with Archon</h1><a class="back" href="index.html">Home (M)</a>
+<div class="sub">Click one to open it. Each step pauses at its end: <kbd>Space</kbd> plays the next. <kbd>M</kbd> comes back here.</div>
+<h2>The workflow</h2><div class="grid"><a class="card" href="01-map.html"><img src="thumbs/01-map.jpg"><div class="t"><span class="w"></span>The map</div><div class="m">2 steps</div></a><a class="card" href="02-one-copy.html"><img src="thumbs/02-one-copy.jpg"><div class="t"><span class="w"></span>Many copies become one</div><div class="m">3 steps</div></a><a class="card" href="03-ai-loop.html"><img src="thumbs/03-ai-loop.jpg"><div class="t"><span class="w"></span>The AI only judges</div><div class="m">3 steps</div></a><a class="card" href="04-gap-screen.html"><img src="thumbs/04-gap-screen.jpg"><div class="t"><span class="w"></span>Gaps: coverage, not compliance</div><div class="m">2 steps</div></a><a class="card" href="05-accept-gate.html"><img src="thumbs/05-accept-gate.jpg"><div class="t"><span class="w"></span>You accept, separately</div><div class="m">3 steps</div></a></div>
+<script>
+var cs=[...document.querySelectorAll('.card')],i=0;try{i=+sessionStorage.getItem('sel')||0}catch(e){}
+function sel(k){if(!cs.length)return;i=(k+cs.length)%cs.length;cs.forEach(function(c,j){c.classList.toggle('sel',j===i)});cs[i].scrollIntoView({block:'nearest'});try{sessionStorage.setItem('sel',i)}catch(e){}}
+addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();sel(i+1)}else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();sel(i-1)}else if(e.key==='Enter'){location.href=cs[i].getAttribute('href')}else if(e.key==='m'||e.key==='M'||e.key==='Escape'){location.href='index.html'}});
+var bc=null;try{bc=new BroadcastChannel('explainer-present');}catch(e){}
+function send(){if(bc)bc.postMessage({type:'state',name:'map',title:'Home'});}
+function motion(){if(bc)bc.postMessage({type:'ambient'});}
+if(bc)bc.onmessage=function(m){var d=m.data||{};if(d.type==='open')location.href=d.name+'.html';else if(d.type==='hello')send();
+  else if(d.type==='ambient-state'){var mb=document.getElementById('mot');if(mb)mb.textContent='Motion: '+(d.on?'On':'Off');}};
+send();
+sel(i);
+</script></body></html>

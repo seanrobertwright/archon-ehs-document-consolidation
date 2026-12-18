@@ -1,0 +1,584 @@
+<!doctype html><html><head><title>Many copies become one</title><meta charset="utf-8"><style>*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#07090F}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#07090F;font-family:Inter,sans-serif}
+.scene{position:absolute;inset:0;opacity:0;overflow:hidden;color:#F5F7FB}
+.cam0{position:absolute;left:0;top:0;transform:translate(960px,540px)}
+.camz,.camc{position:absolute;left:0;top:0;transform-origin:0 0}
+@font-face{font-family:'Inter';src:url(fonts/inter-400.woff2) format('woff2');font-weight:400;font-style:normal}@font-face{font-family:'Inter';src:url(fonts/inter-500.woff2) format('woff2');font-weight:500;font-style:normal}@font-face{font-family:'Inter';src:url(fonts/inter-600.woff2) format('woff2');font-weight:600;font-style:normal}@font-face{font-family:'Inter';src:url(fonts/inter-700.woff2) format('woff2');font-weight:700;font-style:normal}@font-face{font-family:'Inter';src:url(fonts/inter-800.woff2) format('woff2');font-weight:800;font-style:normal}@font-face{font-family:'JetBrains Mono';src:url(fonts/jetbrains-mono-400.woff2) format('woff2');font-weight:400;font-style:normal}@font-face{font-family:'JetBrains Mono';src:url(fonts/jetbrains-mono-500.woff2) format('woff2');font-weight:500;font-style:normal}@font-face{font-family:'JetBrains Mono';src:url(fonts/jetbrains-mono-700.woff2) format('woff2');font-weight:700;font-style:normal}@font-face{font-family:'CC Mono';src:url(fonts/cascadia-mono-400.woff2) format('woff2');font-weight:400;font-style:normal}@font-face{font-family:'CC Mono';src:url(fonts/cascadia-mono-600.woff2) format('woff2');font-weight:600;font-style:normal}@font-face{font-family:'CC Mono';src:url(fonts/cascadia-mono-700.woff2) format('woff2');font-weight:700;font-style:normal}
+.ic svg{width:100%;height:100%;display:block}
+.sbg{position:absolute;inset:0;background:linear-gradient(to bottom,#07090f 0%,rgba(30,58,138,.42) 55%,#080a13 100%),#07090F}
+.a{position:absolute}
+.lbl{font-family:Inter;font-weight:700;color:#F5F7FB;letter-spacing:-0.01em;white-space:nowrap}
+.sub{font-family:Inter;font-weight:500;color:#93A1B8;white-space:nowrap}
+.mono{font-family:'JetBrains Mono',monospace;font-weight:500}
+.node{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#131C30;
+  border:3px solid currentColor;box-shadow:0 0 0 8px rgba(7,9,15,.9),0 0 34px -4px currentColor}
+.glow{position:absolute;border-radius:50%;opacity:0;pointer-events:none}
+.wdot{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;opacity:0}
+.tcard{position:absolute;width:74px;height:52px;border-radius:10px;background:#1B2A4A;border:2px solid #60A5FA;
+  box-shadow:0 0 22px rgba(96,165,250,.55);display:flex;flex-direction:column;justify-content:center;gap:7px;padding:0 11px}
+.tcard i{display:block;height:6px;border-radius:3px;background:rgba(219,234,254,.85)} .tcard i+i{width:60%;background:rgba(147,161,184,.8)}
+.tcard.or{background:#3A2216;border-color:#F0A07F;box-shadow:0 0 22px rgba(217,119,87,.55)}
+.panel{position:absolute;border-radius:22px;background:#0E1525;border:2px solid rgba(148,163,184,.28);box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.win{position:absolute;border-radius:16px;overflow:hidden;background:#0B111D;border:2px solid rgba(148,163,184,.30);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.wbar{height:44px;display:flex;align-items:center;gap:10px;padding:0 18px;background:#141C2C;border-bottom:1px solid rgba(148,163,184,.16)}
+.wbar b{width:13px;height:13px;border-radius:50%;display:block}
+.url{margin-left:16px;flex:1;height:28px;border-radius:8px;background:#0B111D;color:#93A1B8;font:500 18px 'JetBrains Mono';display:flex;align-items:center;padding:0 12px}
+.paper{position:absolute;overflow:hidden;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.08)}
+.paper img{display:block;width:100%;height:100%}
+.chip{position:absolute;display:flex;align-items:center;gap:14px;padding:12px 22px;border-radius:16px;background:#131C30;border:2px solid rgba(148,163,184,.28);
+  font:700 30px Inter;color:#F5F7FB;white-space:nowrap}
+
+.stn{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#131C30;border:3px solid currentColor;
+  box-shadow:0 0 0 8px rgba(7,9,15,.9),0 0 30px -6px currentColor}
+.pill{position:absolute;border-radius:12px;background:#0F1A2E;border:2px solid rgba(148,163,184,.45);overflow:hidden;opacity:0;display:flex;align-items:center;justify-content:center}
+.pill .bar{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:0 50%;transform:scaleX(0)}
+.pill .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 24px Inter;color:#93A1B8;white-space:nowrap}
+.pill .o{opacity:0;color:#F5F7FB}
+.box{position:absolute;border-radius:18px;background:rgba(15,23,42,.72);border:2px solid rgba(148,163,184,.22)}
+.card2{position:absolute;border-radius:24px;background:linear-gradient(180deg,#0E1A33,#0A1224);border:2px solid rgba(96,165,250,0.5);box-shadow:0 0 50px -14px rgba(59,130,246,0.6),0 24px 70px rgba(0,0,0,.5)}
+.chip2{position:absolute;height:48px;border-radius:12px;padding:0 16px;display:flex;align-items:center;gap:10px;font:600 25px Inter;white-space:nowrap;color:#F5F7FB;
+  background:#13203A;border:2px solid rgba(96,165,250,0.55)}
+.spark{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;opacity:0;z-index:60}
+.tag{position:absolute;font:800 26px 'JetBrains Mono';white-space:nowrap;text-align:center}
+.cap{position:absolute;font:600 26px Inter;color:#93A1B8;white-space:nowrap}
+.h1{position:absolute;font:800 44px Inter;color:#F5F7FB;letter-spacing:-0.02em;white-space:nowrap}
+.code{font-family:'JetBrains Mono',monospace}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#05070c}
+#stage{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+#hud{position:fixed;right:18px;bottom:14px;font:600 14px Inter,sans-serif;color:rgba(148,163,184,.55);display:none;z-index:9999;letter-spacing:.04em}
+#hud b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;background:rgba(148,163,184,.25)}
+#hud b.on{background:rgba(96,165,250,.9)}
+#help{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#0E1525;border:1px solid rgba(148,163,184,.3);border-radius:14px;
+  padding:22px 28px;font:500 16px/1.7 Inter,sans-serif;color:#cbd5e1;display:none;z-index:10000}
+#fade{position:fixed;inset:0;background:#05070c;opacity:0;pointer-events:none;transition:opacity .4s;z-index:9000}
+#pz{position:fixed;right:22px;top:18px;font:600 15px Inter,sans-serif;color:rgba(148,163,184,.6);opacity:0;z-index:9999;letter-spacing:.06em}
+#tlx{position:fixed;left:0;right:0;bottom:0;padding:0 20px 10px;background:linear-gradient(to top,rgba(5,7,12,.88) 40%,rgba(5,7,12,0));z-index:9500;pointer-events:none}
+#tlt{display:flex;justify-content:space-between;gap:30px;font:600 16px Inter,sans-serif;color:rgba(203,213,225,.85);padding-top:16px;margin-bottom:7px;white-space:nowrap}
+#tlt b{color:#93C5FD;font-weight:700} #tlt em{font-style:normal;color:rgba(148,163,184,.75);margin-right:8px}
+#tlr em{font:700 12px Inter,sans-serif;border:1px solid rgba(148,163,184,.45);border-radius:5px;padding:1px 6px;margin-right:9px;color:rgba(203,213,225,.85)} #tlr b{color:#FDE68A}
+#tlb{display:flex;gap:5px;height:7px;pointer-events:auto;cursor:pointer}
+.sg{position:relative;border-radius:4px;background:rgba(148,163,184,.22);overflow:hidden} .sg:hover{background:rgba(148,163,184,.4)}
+.sg i{position:absolute;left:0;top:0;bottom:0;width:0;background:#60A5FA;border-radius:4px} .sg.done i{width:100%;background:rgba(96,165,250,.5)}
+#help kbd{font:600 13px 'JetBrains Mono',monospace;background:#1e293b;border-radius:5px;padding:2px 7px;margin-right:8px;color:#e2e8f0}</style>
+<script src="lib/gsap.min.js"></script>
+<script src="lib/MotionPathPlugin.min.js"></script></head><body>
+<div id="stage"><div id="root" data-composition-id="02-one-copy" data-start="0" data-duration="9.6" data-width="1920" data-height="1080">
+<div class="scene" id="s1"><div class="sbg"></div><div class="a" id="grp" style="left:0;top:0;width:1920px;height:1080px"><svg class="a" width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0;overflow:visible;z-index:3"><path id="llg" d="M784,368.0 C854,368.0 814,509.0 884,509.0" fill="none" stroke="rgba(45,212,191,0.85)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><polygon id="llgh" points="886.0,509.0 873.0,501.2 873.0,516.8" fill="#2DD4BF" style="opacity:0"/><path id="lmd" d="M784,496.0 C854,496.0 814,543.0 884,543.0" fill="none" stroke="rgba(45,212,191,0.85)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><polygon id="lmdh" points="886.0,543.0 873.0,535.2 873.0,550.8" fill="#2DD4BF" style="opacity:0"/><path id="lco" d="M784,624.0 C854,624.0 814,577.0 884,577.0" fill="none" stroke="rgba(45,212,191,0.85)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><polygon id="lcoh" points="886.0,577.0 873.0,569.2 873.0,584.8" fill="#2DD4BF" style="opacity:0"/><path id="lem" d="M784,752.0 C854,752.0 814,611.0 884,611.0" fill="none" stroke="rgba(45,212,191,0.85)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><polygon id="lemh" points="886.0,611.0 873.0,603.2 873.0,618.8" fill="#2DD4BF" style="opacity:0"/><path id="odp" d="M1234,560 C1294,560 1254,388.0 1314,388.0" fill="none" stroke="rgba(74,222,128,0.85)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><polygon id="odph" points="1316.0,388.0 1303.0,380.2 1303.0,395.8" fill="#4ADE80" style="opacity:0"/><path id="odr" d="M1234,560 C1294,560 1254,560.0 1314,560.0" fill="none" stroke="rgba(96,165,250,0.85)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><polygon id="odrh" points="1316.0,560.0 1303.0,552.2 1303.0,567.8" fill="#60A5FA" style="opacity:0"/><path id="odf" d="M1234,560 C1294,560 1254,732.0 1314,732.0" fill="none" stroke="rgba(251,191,36,0.85)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="opacity:0" /><polygon id="odfh" points="1316.0,732.0 1303.0,724.2 1303.0,739.8" fill="#FBBF24" style="opacity:0"/></svg><div class="a lbl" id="hd" style="left:90px;top:254.0px;width:680px;text-align:center;font-size:30px;opacity:0">The same procedure, 12 times</div><div class="box" id="plg" data-box style="left:90px;top:316px;width:680px;height:104px;opacity:0"></div><div class="a" id="plgT" style="left:114px;top:351px;display:flex;align-items:center;gap:12px;opacity:0;z-index:5"><div class="ic" style="width:32px;height:32px;color:#93A1B8;flex:none"><svg
+  class="x-lucide lucide-hard-drive"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <line x1="22" x2="2" y1="12" y2="12" />
+  <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+  <line x1="6" x2="6.01" y1="16" y2="16" />
+  <line x1="10" x2="10.01" y1="16" y2="16" />
+</svg>
+</div><span class="lbl" style="font-size:25px">Legacy drive</span></div><div class="a" id="clg0" style="left:360px;top:343px;width:118px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(96,165,250,0.45);display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;z-index:5"><div class="ic" style="width:22px;height:22px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><span class="mono" style="font-size:21px;font-weight:600;color:#F5F7FB">a3f9</span></div><div class="a" id="clg1" style="left:494px;top:343px;width:118px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(96,165,250,0.45);display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;z-index:5"><div class="ic" style="width:22px;height:22px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><span class="mono" style="font-size:21px;font-weight:600;color:#F5F7FB">a3f9</span></div><div class="a" id="clg2" style="left:628px;top:343px;width:118px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(96,165,250,0.45);display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;z-index:5"><div class="ic" style="width:22px;height:22px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><span class="mono" style="font-size:21px;font-weight:600;color:#F5F7FB">a3f9</span></div><div class="box" id="pmd" data-box style="left:90px;top:444px;width:680px;height:104px;opacity:0"></div><div class="a" id="pmdT" style="left:114px;top:479px;display:flex;align-items:center;gap:12px;opacity:0;z-index:5"><div class="ic" style="width:32px;height:32px;color:#93A1B8;flex:none"><svg
+  class="x-lucide lucide-user-round"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="8" r="5" />
+  <path d="M20 21a8 8 0 0 0-16 0" />
+</svg>
+</div><span class="lbl" style="font-size:25px">My Documents</span></div><div class="a" id="cmd0" style="left:360px;top:471px;width:118px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(96,165,250,0.45);display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;z-index:5"><div class="ic" style="width:22px;height:22px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><span class="mono" style="font-size:21px;font-weight:600;color:#F5F7FB">a3f9</span></div><div class="a" id="cmd1" style="left:494px;top:471px;width:118px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(96,165,250,0.45);display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;z-index:5"><div class="ic" style="width:22px;height:22px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><span class="mono" style="font-size:21px;font-weight:600;color:#F5F7FB">a3f9</span></div><div class="a" id="cmd2" style="left:628px;top:471px;width:118px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(96,165,250,0.45);display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;z-index:5"><div class="ic" style="width:22px;height:22px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><span class="mono" style="font-size:21px;font-weight:600;color:#F5F7FB">a3f9</span></div><div class="box" id="pco" data-box style="left:90px;top:572px;width:680px;height:104px;opacity:0"></div><div class="a" id="pcoT" style="left:114px;top:607px;display:flex;align-items:center;gap:12px;opacity:0;z-index:5"><div class="ic" style="width:32px;height:32px;color:#93A1B8;flex:none"><svg
+  class="x-lucide lucide-building-2"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+  <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+  <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+  <path d="M10 6h4" />
+  <path d="M10 10h4" />
+  <path d="M10 14h4" />
+  <path d="M10 18h4" />
+</svg>
+</div><span class="lbl" style="font-size:25px">Corporate</span></div><div class="a" id="cco0" style="left:360px;top:599px;width:118px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(96,165,250,0.45);display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;z-index:5"><div class="ic" style="width:22px;height:22px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><span class="mono" style="font-size:21px;font-weight:600;color:#F5F7FB">a3f9</span></div><div class="a" id="cco1" style="left:494px;top:599px;width:118px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(96,165,250,0.45);display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;z-index:5"><div class="ic" style="width:22px;height:22px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><span class="mono" style="font-size:21px;font-weight:600;color:#F5F7FB">a3f9</span></div><div class="a" id="cco2" style="left:628px;top:599px;width:118px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(96,165,250,0.45);display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;z-index:5"><div class="ic" style="width:22px;height:22px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><span class="mono" style="font-size:21px;font-weight:600;color:#F5F7FB">a3f9</span></div><div class="box" id="pem" data-box style="left:90px;top:700px;width:680px;height:104px;opacity:0"></div><div class="a" id="pemT" style="left:114px;top:735px;display:flex;align-items:center;gap:12px;opacity:0;z-index:5"><div class="ic" style="width:32px;height:32px;color:#93A1B8;flex:none"><svg
+  class="x-lucide lucide-mail"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="20" height="16" x="2" y="4" rx="2" />
+  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+</svg>
+</div><span class="lbl" style="font-size:25px">Email archive</span></div><div class="a" id="cem0" style="left:360px;top:727px;width:118px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(96,165,250,0.45);display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;z-index:5"><div class="ic" style="width:22px;height:22px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><span class="mono" style="font-size:21px;font-weight:600;color:#F5F7FB">a3f9</span></div><div class="a" id="cem1" style="left:494px;top:727px;width:118px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(96,165,250,0.45);display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;z-index:5"><div class="ic" style="width:22px;height:22px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><span class="mono" style="font-size:21px;font-weight:600;color:#F5F7FB">a3f9</span></div><div class="a" id="cem2" style="left:628px;top:727px;width:118px;height:50px;box-sizing:border-box;border-radius:12px;background:#13203A;border:2px solid rgba(96,165,250,0.45);display:flex;align-items:center;justify-content:center;gap:10px;opacity:0;z-index:5"><div class="ic" style="width:22px;height:22px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><span class="mono" style="font-size:21px;font-weight:600;color:#F5F7FB">a3f9</span></div><div class="cap" id="cap1" style="left:90px;top:826px;width:680px;text-align:center;opacity:0">Originals stay where they are</div><div class="card2" id="card" data-box data-centre="x" style="left:900px;top:435px;width:320px;height:250px;opacity:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px"><div style="position:relative;width:76px;height:76px"><div class="ic" style="width:76px;height:76px;color:#2DD4BF;flex:none"><svg
+  class="x-lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+  <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</div><div style="position:absolute;right:-14px;bottom:-8px;width:36px;height:36px;border-radius:50%;background:#0A1224"><div class="ic" style="width:36px;height:36px;color:#4ADE80;flex:none"><svg
+  class="x-lucide lucide-badge-check"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
+  <path d="m9 12 2 2 4-4" />
+</svg>
+</div></div></div><div class="lbl" style="font-size:27px">Hot Work Procedure</div><div class="sub" style="font-size:22px">One verified copy</div><div class="mono" style="font-size:19px;color:#2DD4BF;border:2px solid rgba(45,212,191,0.5);border-radius:10px;padding:4px 12px">12 source paths kept</div></div><div class="glow" data-noaudit id="gcard" style="left:850.0px;top:350px;width:420px;height:420px;background:radial-gradient(circle,rgba(45,212,191,0.5) 0%,rgba(45,212,191,0.16) 55%,rgba(45,212,191,0) 72%);z-index:5"></div><div class="box" id="dp" data-box style="left:1330px;top:324px;width:480px;height:128px;opacity:0;border-color:rgba(74,222,128,0.45);display:flex;align-items:center;gap:22px;padding:0 26px;box-sizing:border-box;z-index:5"><div class="ic" style="width:44px;height:44px;color:#4ADE80;flex:none"><svg
+  class="x-lucide lucide-folder-open"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />
+</svg>
+</div><div style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="font-size:26px">Program folder</span><span class="mono" style="font-size:20px;color:rgba(74,222,128,0.95);white-space:nowrap">Programs/Hot Work/Site/</span></div></div><div class="box" id="dr" data-box style="left:1330px;top:496px;width:480px;height:128px;opacity:0;border-color:rgba(96,165,250,0.45);display:flex;align-items:center;gap:22px;padding:0 26px;box-sizing:border-box;z-index:5"><div class="ic" style="width:44px;height:44px;color:#60A5FA;flex:none"><svg
+  class="x-lucide lucide-archive"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="20" height="5" x="2" y="3" rx="1" />
+  <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+  <path d="M10 12h4" />
+</svg>
+</div><div style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="font-size:26px">Linked records</span><span class="mono" style="font-size:20px;color:rgba(96,165,250,0.95);white-space:nowrap">Records/Hot Work/2025/</span></div></div><div class="box" id="df" data-box style="left:1330px;top:668px;width:480px;height:128px;opacity:0;border-color:rgba(251,191,36,0.45);display:flex;align-items:center;gap:22px;padding:0 26px;box-sizing:border-box;z-index:5"><div class="ic" style="width:44px;height:44px;color:#FBBF24;flex:none"><svg
+  class="x-lucide lucide-search-x"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m13.5 8.5-5 5" />
+  <path d="m8.5 8.5 5 5" />
+  <circle cx="11" cy="11" r="8" />
+  <path d="m21 21-4.3-4.3" />
+</svg>
+</div><div style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="font-size:26px">Linked finding</span><span class="mono" style="font-size:20px;color:rgba(251,191,36,0.95);white-space:nowrap">Fire watch form: not located</span></div></div></div><div class="a" id="grpdot" style="left:0;top:0;width:1920px;height:1080px;z-index:40"><div class="wdot" id="dot" style="width:20px;height:20px;left:-10.0px;top:-10.0px;background:#2DD4BF;z-index:40;box-shadow:0 0 0 8px rgba(45,212,191,0.22),0 0 24px 5px rgba(45,212,191,0.6)"></div></div></div>
+</div></div><div id=fade></div><div id=pz>Paused</div><div id=hud></div><div id=tlx><div id=tlt><span id=tll></span><span id=tlr></span></div><div id=tlb></div></div><div id=help>It plays by itself step by step and stops on the finished picture.<br><kbd>Space</kbd>: freeze / resume<br><kbd>Right</kbd><kbd>Left</kbd> jump a step<br><kbd>R</kbd> from the start <kbd>End</kbd> the finished picture<br><kbd>M</kbd><kbd>Esc</kbd> back to the map &nbsp; <kbd>N</kbd><kbd>P</kbd> next / previous<br><kbd>H</kbd> step dots &nbsp; <kbd>?</kbd> this help</div><script>gsap.registerPlugin(MotionPathPlugin);window.__timelines=window.__timelines||{};gsap.config({force3D:true});var tl=gsap.timeline({paused:true});
+tl.set('#grp',{x:530},0.000);
+tl.fromTo('#hd',{opacity:0,y:10},{opacity:1,y:0,duration:0.45,ease:'power3.out',immediateRender:false},0.150);
+tl.fromTo('#plg',{opacity:0,x:-20},{opacity:1,x:0,duration:0.45,ease:'power3.out',immediateRender:false},0.300);
+tl.fromTo('#plgT',{opacity:0,x:-12},{opacity:1,x:0,duration:0.4,ease:'power3.out',immediateRender:false},0.400);
+tl.fromTo('#clg0',{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.35,ease:'power3.out',immediateRender:false},0.550);
+tl.fromTo('#clg1',{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.35,ease:'power3.out',immediateRender:false},0.630);
+tl.fromTo('#clg2',{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.35,ease:'power3.out',immediateRender:false},0.710);
+tl.fromTo('#pmd',{opacity:0,x:-20},{opacity:1,x:0,duration:0.45,ease:'power3.out',immediateRender:false},0.420);
+tl.fromTo('#pmdT',{opacity:0,x:-12},{opacity:1,x:0,duration:0.4,ease:'power3.out',immediateRender:false},0.520);
+tl.fromTo('#cmd0',{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.35,ease:'power3.out',immediateRender:false},0.670);
+tl.fromTo('#cmd1',{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.35,ease:'power3.out',immediateRender:false},0.750);
+tl.fromTo('#cmd2',{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.35,ease:'power3.out',immediateRender:false},0.830);
+tl.fromTo('#pco',{opacity:0,x:-20},{opacity:1,x:0,duration:0.45,ease:'power3.out',immediateRender:false},0.540);
+tl.fromTo('#pcoT',{opacity:0,x:-12},{opacity:1,x:0,duration:0.4,ease:'power3.out',immediateRender:false},0.640);
+tl.fromTo('#cco0',{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.35,ease:'power3.out',immediateRender:false},0.790);
+tl.fromTo('#cco1',{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.35,ease:'power3.out',immediateRender:false},0.870);
+tl.fromTo('#cco2',{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.35,ease:'power3.out',immediateRender:false},0.950);
+tl.fromTo('#pem',{opacity:0,x:-20},{opacity:1,x:0,duration:0.45,ease:'power3.out',immediateRender:false},0.660);
+tl.fromTo('#pemT',{opacity:0,x:-12},{opacity:1,x:0,duration:0.4,ease:'power3.out',immediateRender:false},0.760);
+tl.fromTo('#cem0',{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.35,ease:'power3.out',immediateRender:false},0.910);
+tl.fromTo('#cem1',{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.35,ease:'power3.out',immediateRender:false},0.990);
+tl.fromTo('#cem2',{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.35,ease:'power3.out',immediateRender:false},1.070);
+tl.to('#grp',{x:305,duration:0.6,ease:'power2.inOut'},2.300);
+tl.fromTo('#clg0',{borderColor:'rgba(96,165,250,0.45)'},{borderColor:'#2DD4BF',duration:0.3,immediateRender:false},3.000);
+tl.fromTo('#clg1',{borderColor:'rgba(96,165,250,0.45)'},{borderColor:'#2DD4BF',duration:0.3,immediateRender:false},3.050);
+tl.fromTo('#clg2',{borderColor:'rgba(96,165,250,0.45)'},{borderColor:'#2DD4BF',duration:0.3,immediateRender:false},3.100);
+tl.fromTo('#cmd0',{borderColor:'rgba(96,165,250,0.45)'},{borderColor:'#2DD4BF',duration:0.3,immediateRender:false},3.150);
+tl.fromTo('#cmd1',{borderColor:'rgba(96,165,250,0.45)'},{borderColor:'#2DD4BF',duration:0.3,immediateRender:false},3.200);
+tl.fromTo('#cmd2',{borderColor:'rgba(96,165,250,0.45)'},{borderColor:'#2DD4BF',duration:0.3,immediateRender:false},3.250);
+tl.fromTo('#cco0',{borderColor:'rgba(96,165,250,0.45)'},{borderColor:'#2DD4BF',duration:0.3,immediateRender:false},3.300);
+tl.fromTo('#cco1',{borderColor:'rgba(96,165,250,0.45)'},{borderColor:'#2DD4BF',duration:0.3,immediateRender:false},3.350);
+tl.fromTo('#cco2',{borderColor:'rgba(96,165,250,0.45)'},{borderColor:'#2DD4BF',duration:0.3,immediateRender:false},3.400);
+tl.fromTo('#cem0',{borderColor:'rgba(96,165,250,0.45)'},{borderColor:'#2DD4BF',duration:0.3,immediateRender:false},3.450);
+tl.fromTo('#cem1',{borderColor:'rgba(96,165,250,0.45)'},{borderColor:'#2DD4BF',duration:0.3,immediateRender:false},3.500);
+tl.fromTo('#cem2',{borderColor:'rgba(96,165,250,0.45)'},{borderColor:'#2DD4BF',duration:0.3,immediateRender:false},3.550);
+tl.set('#llg',{opacity:1},3.300);tl.fromTo('#llg',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.5,ease:'power2.inOut',immediateRender:false},3.300);
+tl.fromTo('#llgh',{opacity:0},{opacity:1,duration:0.15,ease:'power3.out',immediateRender:false},3.750);
+tl.set('#lmd',{opacity:1},3.400);tl.fromTo('#lmd',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.5,ease:'power2.inOut',immediateRender:false},3.400);
+tl.fromTo('#lmdh',{opacity:0},{opacity:1,duration:0.15,ease:'power3.out',immediateRender:false},3.850);
+tl.set('#lco',{opacity:1},3.500);tl.fromTo('#lco',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.5,ease:'power2.inOut',immediateRender:false},3.500);
+tl.fromTo('#lcoh',{opacity:0},{opacity:1,duration:0.15,ease:'power3.out',immediateRender:false},3.950);
+tl.set('#lem',{opacity:1},3.600);tl.fromTo('#lem',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.5,ease:'power2.inOut',immediateRender:false},3.600);
+tl.fromTo('#lemh',{opacity:0},{opacity:1,duration:0.15,ease:'power3.out',immediateRender:false},4.050);
+tl.fromTo('#card',{opacity:0,scale:0.85},{opacity:1,scale:1,duration:0.5,ease:'power3.out',immediateRender:false},3.800);
+tl.fromTo('#gcard',{opacity:0},{opacity:1,duration:0.3,yoyo:true,repeat:1,repeatDelay:0.25,immediateRender:false},4.000);
+tl.fromTo('#cap1',{opacity:0,y:8},{opacity:1,y:0,duration:0.45,ease:'power3.out',immediateRender:false},4.300);
+tl.to('#grp',{x:10,duration:0.6,ease:'power2.inOut'},5.600);
+tl.set('#odp',{opacity:1},6.400);tl.fromTo('#odp',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.5,ease:'power2.inOut',immediateRender:false},6.400);
+tl.fromTo('#odph',{opacity:0},{opacity:1,duration:0.15,ease:'power3.out',immediateRender:false},6.850);
+tl.fromTo('#dp',{opacity:0,x:-16},{opacity:1,x:0,duration:0.45,ease:'power3.out',immediateRender:false},6.700);
+tl.set('#odr',{opacity:1},6.600);tl.fromTo('#odr',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.5,ease:'power2.inOut',immediateRender:false},6.600);
+tl.fromTo('#odrh',{opacity:0},{opacity:1,duration:0.15,ease:'power3.out',immediateRender:false},7.050);
+tl.fromTo('#dr',{opacity:0,x:-16},{opacity:1,x:0,duration:0.45,ease:'power3.out',immediateRender:false},6.900);
+tl.set('#odf',{opacity:1},6.800);tl.fromTo('#odf',{attr:{'stroke-dashoffset':1}},{attr:{'stroke-dashoffset':0},duration:0.5,ease:'power2.inOut',immediateRender:false},6.800);
+tl.fromTo('#odfh',{opacity:0},{opacity:1,duration:0.15,ease:'power3.out',immediateRender:false},7.250);
+tl.fromTo('#df',{opacity:0,x:-16},{opacity:1,x:0,duration:0.45,ease:'power3.out',immediateRender:false},7.100);
+tl.set('#dot',{opacity:1},7.600);
+tl.fromTo('#dot',{motionPath:{path:'M1230.0,560 C1290.0,560 1280.0,388.0 1370.0,388.0',start:0,end:0}},{motionPath:{path:'M1230.0,560 C1290.0,560 1280.0,388.0 1370.0,388.0',start:0,end:1},duration:0.9,ease:'power1.inOut',immediateRender:false},7.600);
+tl.to('#dot',{opacity:0,duration:0.25},8.500);
+tl.fromTo('#dp',{boxShadow:'0 0 0 0 rgba(74,222,128,0)'},{boxShadow:'0 0 40px 4px rgba(74,222,128,.55)',duration:0.35,yoyo:true,repeat:1,immediateRender:false},8.400);
+tl.set('#s1',{opacity:1},0);
+tl.set({},{},9.600);
+window.__timelines["02-one-copy"]=tl;</script><script>
+(function(){
+  // Player: the first step plays when the page opens; every step then WAITS at its end until Space / Right; it stops
+  // picture END_HOLD s, fades and loops. Space (or a click) freezes / resumes. Right / Left jump a step. M or Esc: the map.
+  var NAME="02-one-copy", BEATS=[0.0, 2.0, 5.3, 9.6], PREV="01-map.html", NEXT="03-ai-loop.html", TITLE="Many copies become one", LAB=["Start", "Same file, four places", "One verified copy, every path kept", "Filed by program, linked to records and a finding"];
+  var STEP_HOLD=1.0, END_HOLD=5.0, LAST=BEATS.length-1;
+  var tl=window.__timelines[NAME]; var i=0, seg=null, timer=null, paused=false, holdEnd=0, waiting=false;   // waiting: at the end of a step, until Space
+  var stage=document.getElementById('stage'), fade=document.getElementById('fade'), hud=document.getElementById('hud'), pz=document.getElementById('pz');
+  function fit(){var s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform='translate('+((innerWidth-1920*s)/2)+'px,'+((innerHeight-1080*s)/2)+'px) scale('+s+')';}
+  addEventListener('resize',fit); fit();
+  var tlx=document.getElementById('tlx');
+  if(location.hash==='#still'){ tlx.style.display='none'; tl.pause(BEATS[LAST]); return; }          // the map's preview frames
+  if(location.hash==='#live' && window.__mkAmbient){   // the home screen's map: moving items, OFF by default, toggled from the presenter / map
+    tlx.style.display='none'; tl.pause(BEATS[LAST]); gsap.set(window.__ambientHide,{opacity:0});
+    var amb=window.__mkAmbient(), on=false, ch=null;
+    try{ on=localStorage.getItem('mapMotion')==='on'; amb.time(+localStorage.getItem('mapMotionT')||0); }catch(e){}
+    try{ ch=new BroadcastChannel('explainer-present'); }catch(e){}
+    function setOn(v){ on=v; document.body.classList.toggle('amboff',!on); amb.paused(!on);
+      try{ localStorage.setItem('mapMotion',on?'on':'off'); localStorage.setItem('mapMotionT',amb.time()); }catch(e){}
+      if(ch) ch.postMessage({type:'ambient-state',on:on}); }
+    setInterval(function(){ if(on){ try{ localStorage.setItem('mapMotionT',amb.time()); }catch(e){} } },500);
+    if(ch) ch.onmessage=function(m){ var d=m.data||{}; if(d.type==='ambient') setOn(d.on===undefined?!on:!!d.on);
+      else if(d.type==='ambient-query'||d.type==='hello') ch.postMessage({type:'ambient-state',on:on}); };
+    setOn(on); return; }
+  var bc=null; try{ bc=new BroadcastChannel('explainer-present'); }catch(e){}
+  function send(){ drawHud(); if(bc) bc.postMessage({type:'state',name:NAME,title:TITLE,step:(seg?Math.min(LAST,i+1):Math.max(1,i)),steps:LAST,paused:paused,waiting:waiting,next:(waiting&&i<LAST)?LAB[i+1]:''}); }
+  function drawHud(){var h='';for(var k=1;k<=LAST;k++)h+='<b class="'+(k<=i?'on':'')+'"></b>';hud.innerHTML=h; pz.style.opacity=paused?1:0;}
+  function clear(){ if(timer){clearTimeout(timer);timer=null;} if(seg){seg.kill();seg=null;} }
+  function runFrom(k){
+    clear(); i=k;
+    if(paused){ send(); return; }
+    if(i>=LAST){ tl.pause(BEATS[LAST]); send(); return; }   // no loop: it stays on the finished picture
+    seg=tl.tweenFromTo(tl.time(), BEATS[i+1], {ease:'none', onComplete:function(){ seg=null; i++; waiting = i<LAST; send(); }});
+    send();
+  }
+  function loop(){ fade.style.opacity=1; timer=setTimeout(function(){ tl.pause(0); fade.style.opacity=0; runFrom(0); }, 450); }
+  function jump(k){ clear(); waiting=false; i=Math.max(0,Math.min(LAST,k)); fade.style.opacity=0; tl.pause(BEATS[i]); runFrom(i); }
+  // Left, like a video player: restart this step, but within its first 1.5 s go to the previous one
+  function back(){ var into=tl.time()-BEATS[i]; jump(seg && into>1.5 ? i : i-1); }
+  // Right: mid-step, jump to the end of this step and freeze there; frozen at the end of a step, play the
+  // next one. Waiting between steps counts as the end of a step, so Right plays the next one at once.
+  function fwd(){
+    if(i>=LAST && !seg) return;                       // at the finished picture Right does nothing (N goes to the next animation)
+    if(waiting){ waiting=false; runFrom(i); return; }
+    var atMark = !seg || Math.abs(tl.time()-BEATS[i])<1e-3;
+    if(seg && !atMark){ clear(); i=Math.min(LAST,i+1); tl.pause(BEATS[i]); paused=false; waiting = i<LAST; send(); return; }
+    if(paused){ paused=false; runFrom(i); return; }
+    runFrom(i);
+  }
+  function toggle(){ if(waiting){ waiting=false; paused=false; runFrom(i); return; } if(i>=LAST && !seg) return; paused=!paused; if(paused){ if(seg) seg.pause(); if(timer){clearTimeout(timer);timer=null;} send(); }
+                     else { if(seg){ seg.resume(); send(); } else runFrom(i); } }
+  function go(url){ if(url) location.href=url; }
+  addEventListener('keydown',function(e){
+    var k=e.key; if(e.repeat) return;
+    if(k===' '){e.preventDefault();toggle();}
+    else if(k==='ArrowRight'||k==='PageDown'){e.preventDefault();fwd();}
+    else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();back();}
+    else if(k==='Home'||k==='r'||k==='R'){jump(0);}
+    else if(k==='End'){jump(LAST);}
+    else if(k==='n'||k==='N'){go(NEXT);}
+    else if(k==='p'||k==='P'){go(PREV);}
+    else if(k==='m'||k==='M'||k==='Escape'||k==='Backspace'){go('index.html');}
+    else if(k==='h'||k==='H'){tlx.style.display=tlx.style.display==='none'?'block':'none';}
+    else if(k==='?'){var hp=document.getElementById('help');hp.style.display=hp.style.display==='block'?'none':'block';}
+  });
+  // no click-to-freeze (12/1 pm): a click only gives the window focus, so the arrow keys reach the steps
+  if(bc) bc.onmessage=function(m){ var d=m.data||{}; if(d.type==='open') go(d.name+'.html'); else if(d.type==='toggle') toggle(); else if(d.type==='fwd') fwd(); else if(d.type==='back') back(); else if(d.type==='map') go('index.html');
+                                     else if(d.type==='next') go(NEXT); else if(d.type==='prev') go(PREV);
+                                     else if(d.type==='hello') send(); };
+  // the timeline: one segment per step, sized by its length; click a segment to jump there
+  var tlb=document.getElementById('tlb'), tll=document.getElementById('tll'), tlr=document.getElementById('tlr'), segs=[];
+  for(var k=0;k<LAST;k++){ var d=document.createElement('div'); d.className='sg'; d.style.flex=(BEATS[k+1]-BEATS[k])+' 1 0'; d.title=LAB[k+1];
+    d.innerHTML='<i></i>'; (function(k){ d.addEventListener('click',function(e){ e.stopPropagation(); jump(k); }); })(k); tlb.appendChild(d); segs.push(d); }
+  function fmtS(x){ x=Math.max(0,Math.ceil(x)); return x>=60 ? Math.floor(x/60)+':'+('0'+(x%60)).slice(-2) : x+' s'; }
+  function hold(){ return timer && holdEnd>performance.now() ? (holdEnd-performance.now())/1000 : 0; }
+  function tick(){
+    var t=tl.time(), k=0; while(k<LAST-1 && t>=BEATS[k+1]-1e-3) k++;
+    var atEnd = i>=LAST && !seg;
+    for(var j=0;j<LAST;j++){ var f=segs[j].firstChild; segs[j].className='sg'+(j<k||atEnd?' done':'');
+      f.style.width = (j===k && !atEnd) ? Math.max(0,Math.min(1,(t-BEATS[j])/(BEATS[j+1]-BEATS[j])))*100+'%' : ''; }
+    // the step being played (or just reached): step s covers BEATS[s-1] < t <= BEATS[s]  (12/1 pm fix: it showed the last
+    // step REACHED, so it said "Step 1" all through step 2)
+    var s=1; while(s<LAST && t>BEATS[s]+1e-3) s++;
+    tll.innerHTML = (paused?'<b>Frozen</b> · ':'') + 'Step '+s+' of '+LAST+' · '+LAB[s];
+    tlr.innerHTML = waiting && i<LAST ? '<em>Space</em> Next: <b>'+LAB[i+1]+'</b>' : (i>=LAST && !seg ? '<span style="color:rgba(148,163,184,.75)">The end. N: next animation</span>' : '');
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  tl.pause(0); setTimeout(function(){ runFrom(0); }, 350);
+})();
+</script></body></html>

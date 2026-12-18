@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Presenter: EHS document consolidation with Archon</title><style>@font-face{font-family:Inter;src:url(fonts/inter-500.woff2) format('woff2');font-weight:500}@font-face{font-family:Inter;src:url(fonts/inter-700.woff2) format('woff2');font-weight:700}
+*{box-sizing:border-box} body{margin:0;background:#07090F;color:#E2E8F0;font-family:Inter,sans-serif;height:100vh;display:flex;flex-direction:column}
+#bar{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#0E1525;border-bottom:1px solid rgba(148,163,184,.18)}
+#now{flex:1;font:700 20px Inter} #now small{font:500 15px Inter;color:#93A1B8;margin-left:10px}
+button{font:700 15px Inter;color:#E2E8F0;background:#13203A;border:1px solid rgba(96,165,250,.5);border-radius:9px;padding:9px 14px;cursor:pointer}
+button:hover{background:#1B2E52} button.pz{border-color:#FBBF24;color:#FDE68A}
+#main{flex:1;display:flex;min-height:0}
+#list{width:36%;overflow:auto;padding:10px 12px;border-right:1px solid rgba(148,163,184,.14)}
+.ph{font:700 14px Inter;color:#60A5FA;margin:16px 6px 6px;letter-spacing:.04em;text-transform:uppercase}
+.beat{padding:8px 10px;border-radius:10px;cursor:pointer;margin-bottom:2px} .beat:hover{background:#0E1525}
+.beat.sel{background:#13203A;outline:1px solid rgba(96,165,250,.5)} .beat.cur{outline:2px solid #4ADE80}
+.bt{font:600 16px Inter} .bt b{color:#60A5FA;margin-right:8px;font-weight:700}
+.chips{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:600 13px Inter;padding:4px 9px;border-radius:7px;background:#0b1527;border:1px solid rgba(148,163,184,.3);cursor:pointer}
+.chip:hover{border-color:#60A5FA} .chip.on{background:#10251a;border-color:#4ADE80;color:#BBF7D0}
+.none{font:500 13px Inter;color:#5B6B86;margin-top:4px}
+#detail{flex:1;overflow:auto;padding:22px 28px}
+#dt{font:700 28px Inter;margin-bottom:6px} #dt b{color:#60A5FA;margin-right:10px}
+.lab{font:700 13px Inter;color:#93A1B8;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 6px}
+#say li{font:500 19px/1.5 Inter;margin-bottom:8px} #say code,#screen code{font-family:monospace;background:#1e293b;padding:1px 5px;border-radius:4px}
+#screen,#they{font:500 16px/1.5 Inter;color:#cbd5e1}
+#anims{display:flex;flex-wrap:wrap;gap:10px}
+.big{padding:10px 14px;border-radius:12px;background:#0E1525;border:1px solid rgba(148,163,184,.3);cursor:pointer;font:700 16px Inter}
+.big small{display:block;font:500 13px Inter;color:#93A1B8;margin-top:3px} .big:hover{border-color:#60A5FA} .big.on{border-color:#4ADE80;background:#10251a}
+#next{margin-top:22px;padding:12px 14px;border-radius:12px;border:1px dashed rgba(148,163,184,.35);font:500 16px Inter;color:#93A1B8}
+#keys{font:500 13px Inter;color:#5B6B86;padding:8px 18px;border-top:1px solid rgba(148,163,184,.12)}
+#warn{display:none;background:#3a1e12;color:#FDBA74;font:600 14px Inter;padding:8px 18px}
+</style></head><body>
+<div id="warn">Not connected to the main window yet. Open the main window (index.html) in the same browser; this view connects by itself.</div>
+<div id="bar"><div id="now">Waiting for the main window</div>
+<button onclick="send({type:'map'})">Home (M)</button><button id="pzb" onclick="send({type:'toggle'})">Space</button>
+<button onclick="send({type:'back'})">Step back</button><button onclick="send({type:'fwd'})">Next step</button><button onclick="step(-1)">Previous animation</button><button onclick="step(1)">Next animation</button></div>
+<div id="main"><div id="list"></div><div id="detail"></div></div>
+<div id="keys">Space: play the next step (or freeze / resume mid-step). Right / PageDown: next step. Left / PageUp: step back. N / P: next or previous animation. M: home. Up / Down: browse beats. Enter: open the selected beat's animation.</div>
+<script>
+var lastScrolled=-1, D={"beats": [{"time": "", "title": "The map", "part": "The workflow", "say": ["12,000 to 15,000 EHS documents scattered over a legacy drive, My Documents, corporate folders and records", "One Archon workflow runs unattended from preflight to a reviewable candidate, and never promotes anything", "AI is optional and only judges; acceptance is a separate owner action"], "screen": "", "they": "", "anims": ["01-map"]}, {"time": "", "title": "Many copies become one", "part": "The workflow", "say": ["The same procedure shows up 12 times; same bytes, same hash", "It is staged once, hash-verified, and every source path is kept; originals stay where they are", "The copy is filed by program, linked to its records and to an open finding"], "screen": "", "they": "", "anims": ["02-one-copy"]}, {"time": "", "title": "The AI only judges", "part": "The workflow", "say": ["A script opens a small batch; restricted items never leave the queue", "The model has no tools: no shell, no files, no database, so instructions planted in a document have nothing to act on", "A script checks the answer and stores it as an unapproved suggestion; over the usage cap, items stay pending"], "screen": "", "they": "", "anims": ["03-ai-loop"]}, {"time": "", "title": "Gaps: coverage, not compliance", "part": "The workflow", "say": ["The Hot Work Procedure refers to a fire watch form, so the form is expected", "Seven statuses, never pass or fail", "Not located gets a ready landing folder with a generated notice; an unknown site fact becomes a question for you"], "screen": "", "they": "", "anims": ["04-gap-screen"]}, {"time": "", "title": "You accept, separately", "part": "The workflow", "say": ["The run ends candidate, partial or blocked; nothing waits for you mid-run", "You accept a specific run ID and digest; every file is re-verified, then you approve once", "Accept keeps a snapshot, checks Master is unchanged, swaps it with a backup; reject leaves Master untouched"], "screen": "", "they": "", "anims": ["05-accept-gate"]}], "anims": {"01-map": {"title": "The map", "steps": 2, "when": ""}, "02-one-copy": {"title": "Many copies become one", "steps": 3, "when": ""}, "03-ai-loop": {"title": "The AI only judges", "steps": 3, "when": ""}, "04-gap-screen": {"title": "Gaps: coverage, not compliance", "steps": 2, "when": ""}, "05-accept-gate": {"title": "You accept, separately", "steps": 3, "when": ""}}}, B=D.beats, AN=D.anims, bc=new BroadcastChannel('explainer-present'), cur=null, sel=0, paused=false, connected=false;
+var seq=[]; B.forEach(function(b){b.anims.forEach(function(a){ if(seq.indexOf(a)<0) seq.push(a); });});
+function send(m){ bc.postMessage(m); }
+function openAnim(n){ send({type:'open',name:n}); }
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function fmt(s){return esc(s).replace(/\n\s*/g,'<br>&nbsp;&nbsp;&nbsp;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');}
+function beatOf(n){ for(var k=0;k<B.length;k++) if(B[k].anims.indexOf(n)>=0) return k; return -1; }
+function list(){
+  var h='', part=''; B.forEach(function(b,k){
+    if(b.part!==part){part=b.part;h+='<div class="ph">'+esc(part)+'</div>';}
+    h+='<div class="beat'+(k===sel?' sel':'')+(cur&&b.anims.indexOf(cur)>=0?' cur':'')+'" onclick="pick('+k+')"><div class="bt">'+(b.time?'<b>'+b.time+'</b>':'')+esc(b.title)+'</div>';
+    if(b.anims.length){ h+='<div class="chips">'+b.anims.map(function(a){return '<span class="chip'+(a===cur?' on':'')+'" onclick="event.stopPropagation();openAnim(\''+a+'\')">'+esc(AN[a].title)+'</span>';}).join('')+'</div>'; }
+    else if(b.screen) h+='<div class="none">No animation: '+fmt(b.screen.slice(0,90))+'</div>';
+    h+='</div>'; });
+  document.getElementById('list').innerHTML=h;
+  var el=document.querySelector('.beat.sel'); if(el && sel!==lastScrolled){ el.scrollIntoView({block:'nearest'}); lastScrolled=sel; }
+}
+function detail(){
+  var b=B[sel]; var h='<div id="dt">'+(b.time?'<b>'+b.time+'</b>':'')+esc(b.title)+'</div>';
+  h+='<div class="lab">Animations</div>'+(b.anims.length?'<div id="anims">'+b.anims.map(function(a){return '<div class="big'+(a===cur?' on':'')+'" onclick="openAnim(\''+a+'\')">'+esc(AN[a].title)+'<small>'+AN[a].steps+(AN[a].steps===1?' step':' steps')+'</small></div>';}).join('')+'</div>':'<div id="screen">None for this beat.</div>');
+  if(b.say.length) h+='<div class="lab">Say</div><ul id="say">'+b.say.map(function(s){return '<li>'+fmt(s)+'</li>';}).join('')+'</ul>';
+  if(b.screen) h+='<div class="lab">Screen</div><div id="screen">'+fmt(b.screen)+'</div>';
+  if(b.they) h+='<div class="lab">They do</div><div id="they">'+fmt(b.they)+'</div>';
+  for(var k=sel+1;k<B.length;k++){ if(B[k].anims.length){ h+='<div id="next">Next beat with an animation: <b>'+(B[k].time?B[k].time+' ':'')+esc(B[k].title)+'</b>, '+esc(AN[B[k].anims[0]].title)+'</div>'; break; } }
+  document.getElementById('detail').innerHTML=h;
+}
+function pick(k){ sel=k; list(); detail(); }
+function step(d){ var i=seq.indexOf(cur); if(i<0){ for(var k=sel;k>=0&&k<B.length;k+=(d>0?1:-1)){ if(B[k].anims.length){ openAnim(B[k].anims[0]); return; } } return; }
+  var j=Math.max(0,Math.min(seq.length-1,i+d)); openAnim(seq[j]); }
+bc.onmessage=function(m){ var d=m.data||{};
+  if(d.type!=='state') return; connected=true; document.getElementById('warn').style.display='none';
+  cur=d.name==='map'?null:d.name; paused=!!d.paused;
+  document.getElementById('now').innerHTML=d.name==='map'?'Home <small>click a part, or pick a beat here</small>':esc(d.title)+'<small>step '+d.step+' of '+d.steps+(d.paused?' · Frozen':'')+(d.next?' · Next (Space): '+esc(d.next):'')+'</small>';
+  var pb=document.getElementById('pzb'); pb.className=paused?'pz':'';
+  if(cur && (!B[sel] || B[sel].anims.indexOf(cur)<0)){ var k=beatOf(cur); if(k>=0) sel=k; } list(); detail(); };
+addEventListener('keydown',function(e){ if(e.repeat) return; var k=e.key;
+  if(k==='ArrowRight'||k==='PageDown'){e.preventDefault();send({type:'fwd'});} else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();send({type:'back'});}
+  else if(k==='n'||k==='N'){step(1);} else if(k==='p'||k==='P'){step(-1);}
+  else if(k===' '){e.preventDefault();send({type:'toggle'});} else if(k==='m'||k==='M'||k==='Escape'){send({type:'map'});}
+  else if(k==='ArrowDown'){e.preventDefault();pick(Math.min(B.length-1,sel+1));} else if(k==='ArrowUp'){e.preventDefault();pick(Math.max(0,sel-1));}
+  else if(k==='Enter'){ if(B[sel].anims.length) openAnim(B[sel].anims[0]); } });
+pick(0); send({type:'hello'}); setTimeout(function(){ if(!connected) document.getElementById('warn').style.display='block'; }, 1500);
+</script></body></html>

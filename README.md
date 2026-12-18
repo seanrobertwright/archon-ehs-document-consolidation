@@ -6,6 +6,15 @@ documents and flags possible gaps for review.
 **Status:** implemented for Archon CLI v0.18.0 and tested with synthetic data only. It has not
 been run on a real corpus. See [validation results and known limitations](docs/validation-results.md).
 
+## Watch the explainer
+
+[![All five explainer animations, played in order and looping: the map, many copies become one, the AI only judges, gaps, and the acceptance gate](hackathon-show/out/reel.gif)](hackathon-show/out/reel.mp4)
+
+**The interactive explainer is live:** open the **Website** link in the About panel at the top
+right of this repository's page. Click any part of the map to open its animation and press Space to
+play each step. The [hackathon-show](hackathon-show) folder holds its source, the speaker notes and
+how to present it.
+
 ## What it does
 
 The workflow runs unattended from a validated site configuration to a reviewable candidate:
