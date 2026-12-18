@@ -83,7 +83,7 @@ INSTRUCTION_BAIT = re.compile(
 
 def _doc_type(text: str, kind: str, roles: set[str], authority: str) -> tuple[str, list[str]]:
     evidence: list[str] = []
-    if kind == "email":
+    if kind in ("email", "msg"):
         return "correspondence", ["saved email: treated as a record by default"]
     blanks = len(BLANK.findall(text))
     filled = len(FILLED.findall(text))
@@ -111,7 +111,7 @@ def _doc_type(text: str, kind: str, roles: set[str], authority: str) -> tuple[st
 
 
 def _title(segments: list[dict], kind: str, fallback: str) -> str:
-    if kind == "email":
+    if kind in ("email", "msg"):
         for seg in segments:
             match = re.search(r"^Subject:\s*(.+)$", seg["text"], re.M)
             if match:
@@ -125,7 +125,7 @@ def _title(segments: list[dict], kind: str, fallback: str) -> str:
 
 
 def _content_date(segments: list[dict], kind: str) -> str | None:
-    if kind == "email":
+    if kind in ("email", "msg"):
         for seg in segments:
             match = re.search(r"^Date:\s*(.+)$", seg["text"], re.M)
             if match:

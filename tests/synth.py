@@ -13,6 +13,10 @@ import zipfile
 from email.message import EmailMessage
 from pathlib import Path
 
+import cfb
+
+LEGACY = Path(__file__).resolve().parent / "fixtures" / "legacy"  # made by Office: tools/make_legacy_fixtures.ps1
+
 SITE = "Northwind Fabrication (fictional)"
 
 
@@ -266,7 +270,20 @@ def build(base: Path, *, inaccessible: bool = True) -> dict:
     put("records", "Medical/Audiogram results 2024.txt", b"Audiometric testing results 2024. Employee: K. Osei. Date of birth: 1980-01-02. SSN 123-45-6789. Diagnosis: none.\n")
     put("legacy", "HR Misc/Return to work note.txt", b"Return to work note. Medical restriction: no lifting over 20 lb. Date of birth: 1975-07-07.\n")
     # legacy binary Office and an unsupported format
-    put("legacy", "Old/Old Procedure.doc", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 512)
+    put("legacy", "Old/Old Procedure.doc", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 512)  # corrupt compound file
+    put("legacy", "Old/Hot Work 2009.doc", (LEGACY / "hot-work-legacy.doc").read_bytes())
+    put("legacy", "Old/Extinguisher Log 2011.xls", (LEGACY / "extinguisher-log-legacy.xls").read_bytes())
+    put("legacy", "Training/Forklift Refresher.ppt", (LEGACY / "forklift-training-legacy.ppt").read_bytes())
+    # Outlook .msg: the forklift checklist again (same bytes as the .eml attachment), a new blank form, and a forward
+    visitor_form = docx([("h", "Visitor Safety Orientation Sign-In VS-02"), "Visitor name: ______ Company: ______ Date: ______",
+                         "Host: ______ Areas visited: ______", "Orientation given by: ______"])
+    put("legacy", "Email/2024/Visitor orientation form.msg", cfb.msg(
+        "Visitor orientation sign-in form",
+        "Team,\r\nAttached is the blank visitor safety orientation sign-in VS-02 and the forklift checklist again. "
+        "Every visitor shall sign in and receive the orientation before entering the shop floor.\r\nThanks",
+        (2024, 6, 3, 13, 30), "Pat Example", "EHS Team",
+        [("Visitor Safety Orientation Sign-In VS-02.docx", visitor_form), ("Forklift Pre-Shift Checklist.docx", form_bytes)],
+        embedded_subject="FW: visitor badge question from second shift"))
     put("legacy", "Old/Photo of eyewash.jpg", b"\xff\xd8\xff\xe0" + b"\x00" * 64)
     # Unicode and spaces in names
     put("legacy", "Safety/Ergonomía/Évaluation ergonomique – poste 3.txt", "Ergonomic workstation lifting assessment for station 3. Repetitive motion noted.\n".encode("utf-8"))

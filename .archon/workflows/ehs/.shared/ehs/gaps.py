@@ -11,7 +11,6 @@ import re
 import sqlite3
 from collections import defaultdict
 from functools import lru_cache
-from pathlib import Path
 
 from . import db, decisions
 from .classify import DATA, subject_label, taxonomy

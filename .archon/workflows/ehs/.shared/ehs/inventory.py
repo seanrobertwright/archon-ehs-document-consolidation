@@ -16,8 +16,9 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from . import clock, db
+from . import clock, db, legacy
 from .config import Config, Root, boundary_for
+from .ole import kind_of as ole_kind_of
 from .util import ChangedDuringRead, hash_file, log, long_path, sha256_bytes, stable_id
 
 OFFICE_TYPES = {
@@ -27,7 +28,19 @@ OFFICE_TYPES = {
 }
 
 
-def detect_type(head: bytes, name: str, zip_names: list[str] | None = None) -> str:
+OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+CONTAINERS = ("zip", "email", "msg")
+
+
+def ole_kind(data: bytes) -> str | None:
+    """The application of an OLE compound file, from its streams; None when unreadable."""
+    try:
+        return ole_kind_of(legacy.open_ole(data))
+    except Exception:  # an unreadable container is typed by its extension instead
+        return None
+
+
+def detect_type(head: bytes, name: str, zip_names: list[str] | None = None, ole: str | None = None) -> str:
     """Type from content first; the extension only breaks ties the bytes cannot."""
     ext = PurePosixPath(name.lower()).suffix
     if head.startswith(b"%PDF"):
@@ -38,7 +51,10 @@ def detect_type(head: bytes, name: str, zip_names: list[str] | None = None) -> s
             if any(n.startswith(prefix) for n in names):
                 return kind
         return "zip"
-    if head.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
+    if head.startswith(OLE_MAGIC):
+        if ole and ole != "ole":
+            return ole
+        # unreadable or unrecognized container: the extension names what it claims to be
         return {".doc": "doc", ".xls": "xls", ".ppt": "ppt", ".msg": "msg"}.get(ext, "ole")
     if head.startswith(b"\x89PNG") or head.startswith(b"\xff\xd8\xff") or head[:4] in (b"II*\x00", b"MM\x00*"):
         return "image"
@@ -225,7 +241,11 @@ class Inventory:
                 sha, size = hash_file(path, first)
                 head = first[0] if first else b""
                 zip_names = _zip_names(os.fspath(path)) if head.startswith(b"PK") else None
-                detected = detect_type(head, name, zip_names)
+                ole_type = None
+                if head.startswith(OLE_MAGIC):
+                    with open(long_path(path), "rb") as handle:
+                        ole_type = ole_kind(handle.read())
+                detected = detect_type(head, name, zip_names, ole_type)
         except ChangedDuringRead:
             self._insert(occ_id, root, roles, rel, None, None, "file", name, ext, size, mtime, None, None, access, "error", "changed_during_read")
             db.add_exception(self.conn, self.run_id, "inventory", occ_id, "changed_during_read", f"{root.name}/{rel}")
@@ -235,7 +255,7 @@ class Inventory:
             db.add_exception(self.conn, self.run_id, "inventory", occ_id, "unreadable", f"{root.name}/{rel}: {exc.strerror or exc}")
             return
         self._insert(occ_id, root, roles, rel, None, None, "file", name, ext, size, mtime, sha, detected, access, "ok", None)
-        if detected in ("zip", "email"):
+        if detected in CONTAINERS:
             try:
                 with open(long_path(path), "rb") as handle:
                     data = handle.read()
@@ -279,9 +299,10 @@ class Inventory:
         self.counts["members"] += 1
         sha = self._cache_member(data)
         zip_names = _zip_names(data) if data[:2] == b"PK" else None
-        detected = detect_type(data[:8192], name, zip_names)
+        ole_type = ole_kind(data) if data.startswith(OLE_MAGIC) else None
+        detected = detect_type(data[:8192], name, zip_names, ole_type)
         self._insert(occ_id, root, roles, rel, member_path, parent_occ, kind, name, ext, len(data), None, sha, detected, access, "ok", None)
-        if detected in ("zip", "email"):
+        if detected in CONTAINERS:
             if depth >= self.cfg.max_archive_depth:
                 db.add_exception(self.conn, self.run_id, "inventory", occ_id, "archive_depth_limit",
                                  f"{root.name}/{rel}!{member_path}: nested container not expanded (depth {depth})")
@@ -291,6 +312,8 @@ class Inventory:
     def _expand(self, root, roles, rel, parent_occ, detected, data, access, depth, budget, prefix):
         if detected == "zip":
             self._expand_zip(root, roles, rel, parent_occ, data, access, depth, budget, prefix)
+        elif detected == "msg":
+            self._expand_msg(root, roles, rel, parent_occ, data, access, depth, budget, prefix)
         else:
             self._expand_email(root, roles, rel, parent_occ, data, access, depth, budget, prefix)
 
@@ -367,12 +390,33 @@ class Inventory:
             member_path = f"{prefix}attachment:{index}:{filename}"
             self._member(root, roles, rel, parent_occ, member_path, "attachment", filename, blob, access, depth, budget)
 
+    def _expand_msg(self, root, roles, rel, parent_occ, data, access, depth, budget, prefix):
+        try:
+            message = legacy.parse_msg(legacy.open_ole(data))
+        except Exception as exc:  # malformed mail is data, never a crash
+            db.add_exception(self.conn, self.run_id, "inventory", parent_occ, "email_unparseable", str(exc)[:200])
+            return
+        for index, (filename, blob, note) in enumerate(message.attachments, start=1):
+            filename = PurePosixPath(filename.replace("\\", "/")).name or f"attachment-{index}.bin"
+            if blob is None:
+                if not note.startswith("embedded message"):
+                    db.add_exception(self.conn, self.run_id, "inventory", parent_occ, "attachment_not_stored", f"{filename}: {note}"[:300])
+                continue
+            if budget.members <= 0 or len(blob) > budget.bytes_left:
+                db.add_exception(self.conn, self.run_id, "inventory", parent_occ, "archive_expansion_limit",
+                                 f"attachment budget exhausted at {filename}")
+                return
+            budget.members -= 1
+            budget.bytes_left -= len(blob)
+            member_path = f"{prefix}attachment:{index}:{filename}"
+            self._member(root, roles, rel, parent_occ, member_path, "attachment", filename, blob, access, depth, budget)
+
     # ---------- transfer manifest ----------
     def _reconcile_transfer(self) -> dict:
         manifest = self.cfg.transfer_manifest
         if manifest is None:
             return {"status": "unknown", "reason": "no prior transfer manifest supplied"}
-        legacy = next(r for r in self.cfg.roots if r.role == "legacy")
+        legacy_root = next(r for r in self.cfg.roots if r.role == "legacy")
         expected: dict[str, str] = {}
         invalid = 0
         for line in manifest.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -391,14 +435,14 @@ class Inventory:
             row["relpath"]: row["sha256"]
             for row in self.conn.execute(
                 "SELECT relpath, sha256 FROM occurrences WHERE run_id=? AND root=? AND kind='file'",
-                (self.run_id, legacy.name),
+                (self.run_id, legacy_root.name),
             )
         }
         missing = sorted(p for p in expected if p not in actual)
         mismatch = sorted(p for p in expected if p in actual and actual[p] != expected[p])
         extra = sorted(p for p in actual if p not in expected)
         if invalid:
-            db.add_exception(self.conn, self.run_id, "inventory", f"path:{legacy.name}:", "transfer_manifest_invalid_lines",
+            db.add_exception(self.conn, self.run_id, "inventory", f"path:{legacy_root.name}:", "transfer_manifest_invalid_lines",
                              f"{invalid} manifest line(s) were not clean relative paths and were ignored")
         if missing:
             # A missing path has no inventoried occurrence to check access against, and Windows path
@@ -406,10 +450,10 @@ class Inventory:
             # the general reports get a count; the names go to the owner's private state only.
             private = self.cfg.state / f"transfer-missing-{self.run_id}.txt"
             private.write_text("\n".join(missing) + "\n", encoding="utf-8")
-            db.add_exception(self.conn, self.run_id, "inventory", f"path:{legacy.name}:", "transfer_missing",
+            db.add_exception(self.conn, self.run_id, "inventory", f"path:{legacy_root.name}:", "transfer_missing",
                              f"{len(missing)} manifest entr(ies) absent from the snapshot; names are in the private state folder")
         occ_ids = {row["relpath"]: row["occ_id"] for row in self.conn.execute(
-            "SELECT relpath, occ_id FROM occurrences WHERE run_id=? AND root=? AND kind='file'", (self.run_id, legacy.name))}
+            "SELECT relpath, occ_id FROM occurrences WHERE run_id=? AND root=? AND kind='file'", (self.run_id, legacy_root.name))}
         for path in mismatch:
             # Tied to the real occurrence, so its access boundary decides who may see it.
             db.add_exception(self.conn, self.run_id, "inventory", occ_ids[path], "transfer_hash_mismatch", f"bytes differ from manifest: {path}")
