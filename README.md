@@ -60,6 +60,7 @@ archon workflow run ehs-release-accept --no-worktree --input config=D:/EHS/site.
 python -m unittest discover -s tests
 archon workflow test ehs
 python tools/benchmark_inventory.py C:/Temp/ehs-bench --count 15000
+node tools/check_dashboard.mjs <candidate-folder> C:/Temp/ehs-shots
 ```
 
 Keep filled site profiles, documents, generated artifacts and credentials outside this public

@@ -25,9 +25,11 @@ select,input[type=search]{font:inherit;padding:.3rem .4rem;border:1px solid var(
 button{font:inherit;padding:.35rem .8rem;border-radius:6px;border:1px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer}button:disabled{opacity:.4;cursor:default}
 button.primary{background:var(--accent);color:#fff}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(22rem,1fr));gap:1rem}
-.walk{position:relative;min-height:18rem}.walk .panel{opacity:.15;transition:opacity .45s ease,transform .45s ease;transform:translateY(6px);border:1px solid var(--line);border-radius:8px;padding:.6rem .8rem;margin:.4rem 0;background:#fff}
-.walk .panel.on{opacity:1;transform:none}.walk .arrow{color:var(--muted);text-align:center}
-@media (prefers-reduced-motion: reduce){.walk .panel{transition:none;transform:none}}
+.walk svg{display:block;width:100%;height:auto;max-width:64rem;margin:.5rem auto;cursor:pointer}
+.walk .stage{opacity:0;visibility:hidden;transition:opacity .4s ease,visibility 0s linear .4s}.walk .stage.on{opacity:1;visibility:visible;transition:opacity .4s ease}
+.walk rect.node{fill:#fff;stroke:var(--line);stroke-width:1.5}.walk rect.key{stroke:var(--accent);stroke-width:2}.walk text{font:13px system-ui,-apple-system,Segoe UI,sans-serif;fill:var(--ink)}
+.walk text.head{font-weight:600}.walk text.sub{fill:var(--muted);font-size:12px}.walk path.wire{fill:none;stroke:#9aa3b2;stroke-width:1.5}.walk circle.dot{fill:var(--accent)}
+@media (prefers-reduced-motion: reduce){.walk .stage,.walk .stage.on{transition:none}}
 .sr{position:absolute;left:-9999px}
 </style>
 </head>
@@ -119,22 +121,63 @@ async function gaps(){
   draw();
 }
 
+const SVGNS='http://www.w3.org/2000/svg';
+function sv(tag,attrs,...kids){const e=document.createElementNS(SVGNS,tag);for(const[k,v]of Object.entries(attrs||{}))if(v!=null)e.setAttribute(k,v);for(const c of kids)if(c!=null)e.append(c instanceof Node?c:document.createTextNode(String(c)));return e;}
+function clip(t,n){t=String(t);return t.length>n?t.slice(0,n-1)+'\u2026':t;}
+// A walkthrough of one real document, drawn to the explainer design rules: four stops, each list arriving
+// in one step, nothing parked on screen before its step, and a final frame that keeps the whole story.
 function walkthroughView(){
   const W=S.walkthrough;const sec=el('section',{class:'card'},el('h2',{},'From scattered copies to one reviewed document'));main.append(sec);
   if(!W){sec.append(el('p',{},'No document in this run has several source occurrences, so there is nothing to walk through.'));return;}
+  const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const VW=960,VH=420,CW=250,CH=34,PAD=14;
+  const shown=W.sources.slice(0,6),more=W.source_count-shown.length;
+  const SH=CH+16,rows=shown.length+(more>0?1:0);const gap=Math.min(SH+10,(VH-2*PAD-SH)/Math.max(rows-1,1));
+  const top=(VH-((rows-1)*gap+SH))/2;const srcY=k=>top+k*gap;
+  const X={src:PAD+10,copy:340,prog:VW-PAD-10-300,side:VW-PAD-10-300};const mid=VH/2;
+  const linked=(W.linked.length?W.linked:['No linked material']).slice(0,4);
+  const svg=sv('svg',{viewBox:`0 0 ${VW} ${VH}`,role:'img','aria-labelledby':'walk-title walk-desc'},
+    sv('title',{id:'walk-title'},`Walkthrough for ${W.doc}`),sv('desc',{id:'walk-desc'},'The table below lists every step in words.'));
+  const stage=()=>sv('g',{class:'stage'});const st=[stage(),stage(),stage(),stage()];
+  function card(g,x,y,w,head,sub,key,full){const r=sv('g',{});r.append(sv('rect',{class:'node'+(key?' key':''),x,y,width:w,height:sub?CH+16:CH,rx:6}));
+    r.append(sv('text',{class:'head',x:x+10,y:y+21},clip(head,Math.floor((w-20)/7))));if(sub)r.append(sv('text',{class:'sub',x:x+10,y:y+38},clip(sub,Math.floor((w-20)/6.5))));
+    if(full)r.append(sv('title',{},full));g.append(r);}
+  const wire=(g,d)=>g.append(sv('path',{class:'wire',d}));
+  // stop 1: every source occurrence, together
+  shown.forEach((p,k)=>card(st[0],X.src,srcY(k),CW,p.split('/').slice(-1)[0],p.split('/').slice(0,-1).join('/')||p,false,p));
+  if(more>0)card(st[0],X.src,srcY(shown.length)+(SH-CH)/2,CW,`and ${more} more`,null,false);
+  // stop 2: one verified copy; dots travel from each source
+  const copyY=mid-(CH+16)/2,copyIn=X.copy;
+  shown.forEach((_,k)=>wire(st[1],`M${X.src+CW},${srcY(k)+SH/2} C${X.src+CW+40},${srcY(k)+SH/2} ${copyIn-40},${mid} ${copyIn},${mid}`));
+  card(st[1],X.copy,copyY,200,'One verified copy',`sha256 ${W.sha}`,true,W.copy);
+  // stop 3: program folder and linked material, together
+  const progY=PAD+20;wire(st[2],`M${X.copy+100},${copyY} L${X.copy+100},${progY+CH+8} L${X.prog},${progY+CH/2+8}`);
+  card(st[2],X.prog,progY,300,`Program: ${W.program}`,clip(W.copy,48),true,W.copy);
+  const linkTop=progY+CH+16+24;linked.forEach((t,k)=>{const y=linkTop+k*(CH+8);wire(st[2],`M${X.prog+20},${progY+CH+16} L${X.prog+20},${y+CH/2} L${X.prog+40},${y+CH/2}`);card(st[2],X.prog+40,y,260,t,null,false,t);});
+  // stop 4: the finding that cites it
+  const fY=VH-PAD-(CH+16)-10;wire(st[3],`M${X.copy+100},${copyY+CH+16} L${X.copy+100},${fY+(CH+16)/2} L${X.side},${fY+(CH+16)/2}`);
+  card(st[3],X.side,fY,300,W.finding?W.finding.title:'Not cited by a finding',W.finding?`Status: ${W.finding.status.replace(/_/g,' ')}`:null,!!W.finding,W.finding?W.finding.title:null);
+  st.forEach(g=>svg.append(g));
+  const dots=sv('g',{});svg.append(dots);
   const steps=[
-    ['Source occurrences',`${W.sources.length} places held the same bytes:`,W.sources],
-    ['One verified copy','Exact copies within an access boundary become one hash-verified staged copy:',[W.copy]],
-    ['Filed under its program','Classified by content into:',[W.program]],
-    ['Linked material','Related records, attachments or implementations:',W.linked.length?W.linked:['none linked']],
-    ['Finding','Screening result that cites it:',W.finding?[`${W.finding.title} — ${W.finding.status}`]:['not cited by a finding']],
+    ['Source occurrences',`${W.source_count} places hold the same bytes`,W.sources.concat(more>0&&W.sources.length<W.source_count?[`and ${W.source_count-W.sources.length} more`]:[])],
+    ['One verified copy','Exact copies within one access boundary become one hash-verified staged copy',[W.copy,`sha256 ${W.sha}`]],
+    ['Program and linked material','Filed by content under its program, with related records and attachments',[W.program].concat(W.linked.length?W.linked:['No linked material'])],
+    ['Finding','The screening result that cites it',[W.finding?`${W.finding.title}: ${W.finding.status.replace(/_/g,' ')}`:'Not cited by a finding']],
   ];
-  let i=0;const live=el('p',{'aria-live':'polite',class:'muted'});const box=el('div',{class:'walk'});
-  const panels=steps.map(([h,lead,items],n)=>{const p=el('div',{class:'panel'},el('strong',{},`${n+1}. ${h}`),el('div',{class:'muted'},lead),el('ul',{},...items.map(x=>el('li',{},x))));return p;});
-  panels.forEach((p,n)=>{box.append(p);if(n<panels.length-1)box.append(el('div',{class:'arrow','aria-hidden':'true'},'↓'));});
+  function travel(){if(reduced)return;dots.textContent='';shown.forEach((_,k)=>{const path=sv('path',{d:`M${X.src+CW},${srcY(k)+SH/2} C${X.src+CW+40},${srcY(k)+SH/2} ${copyIn-40},${mid} ${copyIn},${mid}`});
+    const c=sv('circle',{class:'dot',r:5});const m=sv('animateMotion',{dur:'1.1s',begin:`${0.1*k}s`,fill:'freeze',path:path.getAttribute('d')});c.append(m);dots.append(c);
+    m.addEventListener('endEvent',()=>c.remove());setTimeout(()=>c.remove(),1100+100*k+50);});if(svg.setCurrentTime)svg.setCurrentTime(0);}
+  let i=0;const live=el('p',{'aria-live':'polite',class:'muted'});
   const prev=el('button',{type:'button',onclick:()=>go(i-1)},'Previous'),next=el('button',{type:'button',class:'primary',onclick:()=>go(i+1)},'Next'),all=el('button',{type:'button',onclick:()=>go(steps.length-1)},'Show all');
-  function go(n){i=Math.max(0,Math.min(steps.length-1,n));panels.forEach((p,k)=>p.classList.toggle('on',k<=i));prev.disabled=i===0;next.disabled=i===steps.length-1;live.textContent=`Step ${i+1} of ${steps.length}: ${steps[i][0]}`;}
-  sec.append(el('p',{},'Document: ',link(W.doc,W.href)),el('div',{},prev,' ',next,' ',all),live,box,el('p',{class:'muted'},'Use the buttons or the left and right arrow keys. The last step shows every panel.'));
+  function go(n){const from=i;i=Math.max(0,Math.min(steps.length-1,n));st.forEach((g,k)=>g.classList.toggle('on',k<=i));if(i!==1||from!==0)dots.textContent='';else travel();
+    prev.disabled=i===0;next.disabled=i===steps.length-1;live.textContent=`Step ${i+1} of ${steps.length}: ${steps[i][0]}. ${steps[i][1]}.`;}
+  svg.addEventListener('click',()=>go(i+1));
+  const box=el('div',{class:'walk'});box.append(svg);
+  const tbl=table(['Step','What it shows','Items'],steps.map(([h,lead,items],n)=>[`${n+1}. ${h}`,lead,items.join('; ')]),'Walkthrough steps as a table');
+  sec.append(el('p',{},'Document: ',link(W.doc,W.href)),el('div',{},prev,' ',next,' ',all),live,box,
+    el('p',{class:'muted'},'Use the buttons, click the picture, or press the left and right arrow keys. The last step shows the whole picture.'),
+    el('h3',{},'Steps as a table'),tbl);
   sec.tabIndex=0;sec.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){go(i+1);e.preventDefault();}if(e.key==='ArrowLeft'){go(i-1);e.preventDefault();}});
   go(0);
 }

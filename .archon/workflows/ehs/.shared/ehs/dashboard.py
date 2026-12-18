@@ -117,6 +117,7 @@ def walkthrough(model: Model, from_file: str) -> dict | None:
     return {
         "doc": doc["title"] or doc["doc_id"], "doc_id": doc["doc_id"],
         "sources": [f"{o['root']}/{o['relpath']}" + (f" ! {o['member_path']}" if o["member_path"] else "") for o in doc["occurrences"][:12]],
+        "source_count": len(doc["occurrences"]), "sha": doc["sha256"][:12],
         "copy": doc["placements"][0]["dest"], "program": doc["subject_label"],
         "linked": [r["title"] or r["doc_id"] for r in records[:5]],
         "finding": {"title": finding["title"], "status": finding["status"]} if finding else None,

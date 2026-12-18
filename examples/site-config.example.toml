@@ -9,24 +9,28 @@
 # engine translates /mnt/<drive>/ paths on Windows and drive paths under WSL.
 
 [site]
-name = "Northwind Fabrication (fictional)"
-jurisdictions = ["US-federal", "US-OH"]          # jurisdictions the owner confirms; never inferred
-industry = "Metal fabrication and powder coating"
-workforce = 240
+name = "Connecticut ceramic ball bearing site (example)"
+jurisdictions = ["US-federal", "US-CT"]          # as the brief states the location; the owner confirms each one
+industry = "Ceramic ball bearing manufacturing"
+workforce = 56
 shifts = 3
-operations = ["laser cutting", "press brakes", "welding", "powder coating", "shipping"]
-contractors = "Maintenance and roofing contractors several times a year"
-certifications = ["ISO 14001 (goal)", "ISO 45001 (goal)"]
-goals = "Organize EHS documents and find documentation gaps before certification. Quality documents count as EHS references where relevant. The online medical management system is out of scope."
+buildings = 1
+legal_entities = 1
+operations = ["ceramic ball bearing manufacturing", "limited warehousing", "shipping and receiving", "quality labs"]
+contractors = "Regular maintenance contractors, including electrical, foundation and structural work"
+certifications = ["ISO 9001 (certified)", "ISO 14001 (certified)", "ISO 45001 (future goal)"]
+goals = "Organize EHS documents and find documentation gaps. Quality documents count as EHS references where relevant. The online medical management system is out of scope."
 
 # Site facts decide whether a suggested-practice component applies. Use "yes",
 # "no" or "unknown". Unknown facts become applicability questions; nothing is
-# inferred from the industry or product description.
+# inferred from the industry or product description. The run brief states only
+# that people work on site, so every other fact stays unknown until the owner
+# answers the review questions.
 [site.facts]
-hazardous_energy_servicing = "yes"
-hazardous_chemicals = "yes"
-forklifts = "yes"
 employees_on_site = "yes"
+hazardous_energy_servicing = "unknown"
+hazardous_chemicals = "unknown"
+forklifts = "unknown"
 work_at_height = "unknown"
 permit_required_confined_spaces = "unknown"
 noise_above_action_level = "unknown"
@@ -101,7 +105,9 @@ hosted_ai = "off"              # "approved" sends bounded batches of permitted t
 # ai_permitted_classes = ["general"]
 ai_max_items = 500             # usage cap: items sent to the model per run
 ai_batch_size = 20
-public_research = false        # generic public queries only; no internal text, identifiers or filenames
+public_research = true         # the run brief enables it: generic public queries only (OSHA, EPA, CT DEEP, PHMSA),
+                               # sent through the AI provider Archon uses, with web tools only. No internal text,
+                               # identifiers or filenames are sent. Set false to keep the run fully offline.
 max_archive_depth = 3
 max_archive_members = 5000
 max_archive_mb = 512

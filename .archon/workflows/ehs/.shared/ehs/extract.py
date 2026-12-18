@@ -14,18 +14,23 @@ import io
 import re
 import shutil
 import sqlite3
+import struct
 import subprocess
 import tempfile
 import zipfile
 from dataclasses import dataclass, field
 from xml.etree import ElementTree
 
-from . import clock, db
+from . import clock, db, legacy
 from .config import Config
 from .inventory import read_occurrence_bytes
+from .ole import OleError
 from .util import log, sha256_text
 
 EXTRACTOR_VERSION = "1"
+# A format's own version invalidates only that format's cached extracts. Legacy Office and
+# Outlook .msg moved from "unsupported" to parsed in version 2.
+FORMAT_VERSIONS = {"doc": "2", "xls": "2", "ppt": "2", "msg": "2", "ole": "2"}
 MIN_UNIT_CHARS = 25  # a page or slide below this carries no usable text
 
 
@@ -362,11 +367,61 @@ def extract_text(data: bytes, kind: str) -> Result:
     return result
 
 
+# ---------------------------------------------------------------- legacy Office and Outlook
+def _from_parsed(parsed: legacy.Parsed, parser: str, min_chars: int = MIN_UNIT_CHARS) -> Result:
+    result = Result(status="complete", segments=[(a, _clean(t)) for a, t in parsed.segments if _clean(t)],
+                    exceptions=list(parsed.exceptions), units=parsed.units, empty_units=parsed.empty_units, parser=parser)
+    _grade(result, min_chars)
+    return result
+
+
+def extract_legacy(data: bytes, kind: str) -> Result:
+    parser = f"{kind}:stdlib-ole"
+    try:
+        ole = legacy.open_ole(data)
+        macros = ole.has_macros()
+        if kind == "doc":
+            result = _from_parsed(legacy.parse_doc(ole), parser)
+        elif kind == "xls":
+            result = _from_parsed(legacy.parse_xls(ole), parser)
+        elif kind == "ppt":
+            result = _from_parsed(legacy.parse_ppt(ole), parser)
+        else:
+            return extract_msg(ole)
+    except legacy.Encrypted as exc:
+        return Result(status="failed", exceptions=[("password_protected", str(exc))], parser=parser)
+    except (legacy.LegacyError, OleError, KeyError, struct.error, IndexError) as exc:
+        return Result(status="failed", exceptions=[("corrupt", f"{kind}: {str(exc)[:160]}")], parser=parser)
+    if macros:
+        result.exceptions.append(("macros_present", "macro project present; not executed"))
+    return result
+
+
+def _message_segments(message: legacy.Message, prefix: str) -> list[tuple[str, str]]:
+    segments = []
+    header = "\n".join(f"{h}: {message.headers.get(h, '')}" for h in ("From", "To", "Cc", "Date", "Subject"))
+    segments.append((f"{prefix}message headers", _clean(header)))
+    body = _clean(message.body)
+    if body:
+        segments.append((f"{prefix}message body", body))
+    names = [name for name, _, _ in message.attachments]
+    if names:
+        segments.append((f"{prefix}message attachments", "Attachments: " + "; ".join(names)))
+    for index, (name, inner) in enumerate(message.embedded, start=1):
+        segments.extend(_message_segments(inner, f"{prefix}embedded message {index} ({name[:60]}) / "))
+    return segments
+
+
+def extract_msg(ole) -> Result:
+    message = legacy.parse_msg(ole)
+    result = Result(status="complete", parser="msg:stdlib-ole", units=1, segments=_message_segments(message, ""))
+    if message.body_source != "plain" and message.body:
+        result.exceptions.append(("body_converted", f"message body read from its {message.body_source} form"))
+    _grade(result, min_chars=10)
+    return result
+
+
 UNSUPPORTED = {
-    "doc": ("legacy_office_unsupported", "legacy Word binary; no safe parser installed"),
-    "xls": ("legacy_office_unsupported", "legacy Excel binary; no safe parser installed"),
-    "ppt": ("legacy_office_unsupported", "legacy PowerPoint binary; no safe parser installed"),
-    "msg": ("outlook_msg_unsupported", "Outlook .msg needs a parser that is not installed"),
     "ole": ("ole_unsupported", "OLE compound file of unknown kind"),
     "image": ("ocr_unavailable", "image has no text layer and OCR is not installed"),
     "archive_other": ("archive_format_unsupported", "7z/RAR not enumerated"),
@@ -381,8 +436,10 @@ CAPABILITY_MATRIX = {
     "pptx": "slide text and speaker notes (stdlib)",
     "email": ".eml headers, plain or HTML body, attachments listed and extracted separately (stdlib)",
     "text/csv/html": "line-anchored chunks; HTML scripts and styles dropped (stdlib)",
-    "doc/xls/ppt": "unsupported: legacy binary Office, reported as exception",
-    "msg": "unsupported: Outlook .msg, reported as exception",
+    "doc": "Word 97-2003 text through the piece table, in 40-paragraph anchors, plus footnotes, headers, comments, endnotes and text boxes; field codes dropped (stdlib); Word 6/95 and encrypted files -> exception",
+    "xls": "Excel 97-2003 (BIFF8) sheets with cell references: shared and inline strings, numbers, cached formula results; encrypted or Excel 5/95 -> exception (stdlib)",
+    "ppt": "PowerPoint 97-2003 slide text and speaker notes, mapped to slide numbers (stdlib)",
+    "msg": "Outlook .msg headers, plain, HTML or compressed-RTF body, forwarded messages read in place; by-value attachments extracted separately (stdlib)",
     "image": "unsupported: OCR not installed, reported as exception",
     "zip": "container: members inventoried and extracted individually, bounded depth and size",
     "7z/rar": "unsupported: reported as exception, members unknown",
@@ -403,6 +460,8 @@ def extract_bytes(data: bytes, kind: str) -> Result:
             return extract_email(data)
         if kind in ("text", "csv", "html"):
             return extract_text(data, kind)
+        if kind in ("doc", "xls", "ppt", "msg"):
+            return extract_legacy(data, kind)
     except (zipfile.BadZipFile, ElementTree.ParseError, ValueError, KeyError) as exc:
         return Result(status="failed", exceptions=[("corrupt", f"{kind}: {str(exc)[:160]}")])
     code, message = UNSUPPORTED.get(kind, ("binary_unsupported", f"no extractor for {kind}"))
@@ -431,7 +490,7 @@ def _grade(result: Result, min_chars: int = MIN_UNIT_CHARS) -> None:
 
 def extractor_key(kind: str) -> str:
     backend = _pdf_backend() if kind == "pdf" else "stdlib"
-    return f"{kind}:{backend}:v{EXTRACTOR_VERSION}:min{MIN_UNIT_CHARS}"
+    return f"{kind}:{backend}:v{FORMAT_VERSIONS.get(kind, EXTRACTOR_VERSION)}:min{MIN_UNIT_CHARS}"
 
 
 def run(cfg: Config, conn: sqlite3.Connection, run_id: str) -> dict:

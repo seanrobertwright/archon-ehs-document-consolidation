@@ -133,13 +133,48 @@ class Corpus(unittest.TestCase):
         page = (self.candidate / "wiki" / "documents" / f"{mail['doc_id']}.md").read_text(encoding="utf-8")
         self.assertIn(form["doc_id"], page)
 
+    def test_outlook_msg_is_a_dated_record_with_attachments_filed_separately(self):
+        mail = self.doc_by_name("Visitor orientation form.msg")
+        self.assertEqual(mail["doc_type"], "correspondence")
+        self.assertEqual(mail["extraction"], "complete")
+        self.assertIn("/Records/", mail["placements"][0]["dest"])
+        self.assertIn("/2024/", mail["placements"][0]["dest"], "the year comes from the message's submit time")
+        anchors = {s["anchor"] for s in extract.segments_for(self.conn, mail["sha256"])}
+        self.assertTrue(any(a.startswith("embedded message 1") for a in anchors), anchors)
+        form = self.doc_by_name("Visitor Safety Orientation Sign-In VS-02.docx")
+        self.assertTrue(any(r["kind"] == "attachment_of" and r["a_doc"] == form["doc_id"] and r["b_doc"] == mail["doc_id"] for r in self.model.relations))
+        self.assertEqual(form["doc_type"], "form", "the attachment is classified on its own content")
+        self.assertNotIn("/Records/", form["placements"][0]["dest"])
+
+    def test_attachment_deduplicated_across_eml_msg_zip_and_folder(self):
+        form = self.doc_by_name("Forklift Pre-Shift Checklist.docx")
+        parents = {o["relpath"] for o in form["occurrences"] if o["kind"] == "attachment"}
+        self.assertTrue(any(p.endswith(".msg") for p in parents), parents)
+        self.assertTrue(any(p.endswith(".eml") for p in parents), parents)
+        self.assertEqual(len(form["placements"]), 1, "one physical copy for every occurrence in one access boundary")
+
+    def test_legacy_office_files_are_read_not_just_staged(self):
+        for name, needle in (("Hot Work 2009.doc", "fire watch shall remain for 60 minutes"),
+                             ("Extinguisher Log 2011.xls", "B5=6.5"),
+                             ("Forklift Refresher.ppt", "tag out a failed truck")):
+            doc = self.doc_by_name(name)
+            self.assertEqual(doc["extraction"], "complete", name)
+            self.assertIn(needle, extract.text_for(self.conn, doc["sha256"]), name)
+        broken = self.doc_by_name("Old Procedure.doc")
+        self.assertEqual(broken["extraction"], "failed")
+        codes = [r["code"] for r in db.rows(self.conn, "SELECT code FROM exceptions WHERE run_id=? AND subject=?", (self.run_id, broken["sha256"]))]
+        self.assertIn("corrupt", codes)
+
     def test_near_matches_revisions_and_signed_variants_kept_apart(self):
         kinds = {r["kind"] for r in self.model.relations}
         self.assertTrue({"near_match", "revision_candidate", "signed_variant", "format_pair"} <= kinds, kinds)
         hot = [d for d in self.model.docs.values() if (d["title"] or "").startswith("Hot Work Permit Procedure")]
-        self.assertEqual(len(hot), 3)
-        self.assertEqual(len({d["placements"][0]["dest"] for d in hot}), 3)
-        self.assertTrue(all(d["placements"][0]["naming"] == "original" for d in hot), "family members keep original names")
+        self.assertEqual(len(hot), 4, "docx, signed docx, pdf and the 2009 legacy .doc stay four documents")
+        self.assertEqual(len({d["placements"][0]["dest"] for d in hot}), 4)
+        family = [d for d in hot if d.get("family")]
+        self.assertEqual(len(family), 3, "the 2009 .doc says 60 minutes, not 30: different content, not a family member")
+        self.assertEqual(len({d["family"] for d in family}), 1)
+        self.assertTrue(all(d["placements"][0]["naming"] == "original" for d in family), "family members keep original names")
 
     def test_duplicate_filenames_both_staged(self):
         names = [d for d in self.model.docs.values() if "Inspection.docx" in d["names"]]
@@ -277,6 +312,20 @@ class Config(unittest.TestCase):
 
     def tearDown(self):
         cleanup(self.info)
+
+    def test_shipped_example_config_is_valid_and_describes_the_run_brief_site(self):
+        import re
+
+        text = (REPO / "examples" / "site-config.example.toml").read_text(encoding="utf-8")
+        base = self.info["base"] / "example"
+        text = text.replace("D:/EHS", base.as_posix())
+        for path in re.findall(r'path = "([^"]+)"', text):
+            Path(path).mkdir(parents=True, exist_ok=True)
+        (base / "site.toml").write_text(text, encoding="utf-8")
+        cfg = load(base / "site.toml")
+        self.assertIn("Connecticut", cfg.site["name"])
+        self.assertEqual(cfg.facts, {**{k: "unknown" for k in cfg.facts}, "employees_on_site": "yes"},
+                         "only facts the brief states are yes; nothing inferred from the product")
 
     def test_overlap_rejected_both_directions(self):
         set_config_raw(self.info, 'staging = "out/staging"', 'staging = "inputs/legacy/staging"')
@@ -660,6 +709,85 @@ class Safety(unittest.TestCase):
                 dst.writestr(item, data)
         result = extract.extract_bytes(buf.getvalue(), "docx")
         self.assertEqual(result.status, "failed")
+
+
+class LegacyFormats(unittest.TestCase):
+    """Legacy binary Office files made by Microsoft Office, and synthetic Outlook .msg files."""
+
+    def fixture(self, name: str) -> bytes:
+        return (synth.LEGACY / name).read_bytes()
+
+    def test_word_97_text_table_and_footnote_anchored(self):
+        result = extract.extract_bytes(self.fixture("hot-work-legacy.doc"), "doc")
+        self.assertEqual(result.status, "complete", result.exceptions)
+        anchors = dict(result.segments)
+        body = anchors["paragraphs 1-6"]
+        self.assertIn("A fire watch shall remain for 60 minutes", body)
+        self.assertIn("Fire watch | Monitor sparks", body, "table cells keep their row")
+        self.assertIn("Synthetic footnote", anchors["footnotes"])
+        self.assertNotIn("footnote", body.lower())
+
+    def test_excel_97_cells_and_cached_formula(self):
+        result = extract.extract_bytes(self.fixture("extinguisher-log-legacy.xls"), "xls")
+        self.assertEqual(result.status, "complete", result.exceptions)
+        anchors = dict(result.segments)
+        self.assertIn("A3=Shipping dock; B3=4", anchors["sheet Inspections!A1:B5"])
+        self.assertIn("B5=6.5", anchors["sheet Inspections!A1:B5"], "a formula contributes its cached value")
+        self.assertIn("Inspector initials", anchors["sheet Notes!A1:A1"])
+
+    def test_powerpoint_97_slides_and_notes(self):
+        result = extract.extract_bytes(self.fixture("forklift-training-legacy.ppt"), "ppt")
+        self.assertEqual(result.status, "complete", result.exceptions)
+        anchors = dict(result.segments)
+        self.assertIn("Forklift Safety Refresher", anchors["slide 1"])
+        self.assertIn("Check forks, chains", anchors["slide 2"])
+        self.assertEqual(anchors["slide 2 notes"], "Speaker note: remind operators to tag out a failed truck.")
+
+    def test_type_comes_from_streams_not_extension(self):
+        from ehs import inventory
+
+        data = self.fixture("extinguisher-log-legacy.xls")
+        self.assertEqual(inventory.detect_type(data[:8192], "renamed.doc", None, inventory.ole_kind(data)), "xls")
+        self.assertEqual(inventory.detect_type(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 600, "x.doc", None, None), "doc")
+
+    def test_msg_headers_body_and_forwarded_message(self):
+        import cfb
+
+        data = cfb.msg("Spill drill debrief", "The spill drill at dock 4 went well. Secondary containment was in place.",
+                       (2023, 3, 14, 10, 0), "Pat Example", "EHS Team", [("notes.txt", b"drill notes")],
+                       embedded_subject="FW: drill schedule")
+        result = extract.extract_bytes(data, "msg")
+        self.assertEqual(result.status, "complete", result.exceptions)
+        anchors = dict(result.segments)
+        self.assertIn("Subject: Spill drill debrief", anchors["message headers"])
+        self.assertIn("Date: Tue, 14 Mar 2023 10:00:00 +0000", anchors["message headers"])
+        self.assertIn("Secondary containment", anchors["message body"])
+        self.assertIn("notes.txt", anchors["message attachments"])
+        self.assertIn("Forwarded message body.", anchors["embedded message 1 (FW: drill schedule) / message body"])
+
+    def test_hostile_compound_files_fail_closed(self):
+        import cfb
+
+        good = cfb.msg("s", "body text long enough to count", (2024, 1, 1), "a", "b")
+        truncated = good[:700]
+        cyclic = bytearray(good)
+        fat_sector = int.from_bytes(good[0x4C:0x50], "little")
+        at = (fat_sector + 1) * 512
+        for k in range(128):  # every FAT entry points at itself: a cycle on any chain
+            cyclic[at + k * 4 : at + k * 4 + 4] = k.to_bytes(4, "little")
+        for data in (truncated, bytes(cyclic), b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\xff" * 2000):
+            for kind in ("msg", "doc", "xls", "ppt"):
+                result = extract.extract_bytes(data, kind)
+                self.assertEqual(result.status, "failed", kind)
+                self.assertEqual(result.exceptions[0][0], "corrupt", (kind, result.exceptions))
+
+    def test_encrypted_word_document_reported(self):
+        data = bytearray(self.fixture("hot-work-legacy.doc"))
+        fib = next(i for i in range(512, len(data), 512) if data[i : i + 2] == b"\xec\xa5")
+        data[fib + 0x0B] |= 0x01  # fEncrypted is bit 8 of the flags word at offset 0x0A
+        result = extract.extract_bytes(bytes(data), "doc")
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.exceptions[0][0], "password_protected")
 
 
 if __name__ == "__main__":

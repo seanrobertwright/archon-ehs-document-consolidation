@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 import re
 from datetime import date, datetime, timezone
-from email.utils import parsedate_to_datetime
+from email.utils import format_datetime, parsedate_to_datetime
 
 _FIXED = os.environ.get("EHS_FIXED_NOW")  # tests pin the clock for determinism
 
@@ -47,6 +47,22 @@ def parse_utc(text: str) -> datetime:
 def from_epoch(seconds: float) -> str:
     """File-system timestamps are epoch seconds, so they are unambiguous UTC."""
     return to_iso(datetime.fromtimestamp(seconds, tz=timezone.utc))
+
+
+_FILETIME_EPOCH_OFFSET = 11_644_473_600  # seconds from 1601-01-01 to 1970-01-01
+
+
+def filetime_header(value: int) -> str | None:
+    """An Outlook FILETIME (100 ns ticks since 1601, always UTC) as an RFC 2822 Date header.
+
+    Returns None for zero, the "no date" sentinel, or a value outside 1980-2100.
+    """
+    if value <= 0 or value >= 0x7FFFFFFFFFFFFFFF:
+        return None
+    seconds = value / 10_000_000 - _FILETIME_EPOCH_OFFSET
+    if not (315_532_800 <= seconds <= 4_102_444_800):
+        return None
+    return format_datetime(datetime.fromtimestamp(int(seconds), tz=timezone.utc))
 
 
 def email_date(header: str | None) -> str | None:

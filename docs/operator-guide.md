@@ -64,6 +64,16 @@ archon workflow wait <archon-run-id> --json # returns when the run ends
 archon workflow artifacts <archon-run-id> ehs-summary.md
 ```
 
+Archon registers one checkout per Git remote. If this repository is already registered at another
+path, for example a second clone or a Git submodule, a launch from the second checkout is refused.
+Launch from the registered checkout instead, and point `--workflow-source` at the checkout whose
+workflow files you want to run:
+
+```powershell
+cd <registered checkout>   # archon project list shows its path
+archon workflow run ehs-document-consolidation --no-worktree --workflow-source <other checkout> --input config=D:/EHS/site.toml --detach
+```
+
 The run never stops for questions. Unresolved items go to the review queue, and exceptions are
 persisted. It ends with one of three results:
 
@@ -82,7 +92,9 @@ python tools/ehs.py --config D:/EHS/site.toml run
 
 ### Hosted AI and public research
 
-Both are off by default. To enable bounded AI review, set these in `[run]`:
+Both are off when the config leaves them out. The example config sets `public_research = true`
+because the run brief asks for generic public research; set it to `false` for a fully offline run.
+To enable bounded AI review, set these in `[run]`:
 
 ```toml
 hosted_ai = "approved"
@@ -227,4 +239,14 @@ archon workflow test ehs                  # dry-run fixtures for both workflows
 archon validate workflows ehs-document-consolidation
 python tools/benchmark_inventory.py <empty-scratch-folder> --count 15000
 python tools/demo.py <empty-scratch-folder>
+node tools/check_dashboard.mjs <candidate-folder> <screenshot-folder>   # headless Chrome or Edge
+uv run --no-project --with olefile --with extract-msg python tools/crosscheck_legacy.py
 ```
+
+`check_dashboard.mjs` opens a candidate's dashboard from `file://` in a throwaway browser profile.
+It checks every view, every program filter option and the gap filter against the page's data, and
+the walkthrough's buttons, clicks, arrow keys and reduced-motion mode. `crosscheck_legacy.py`
+compares the engine's standard-library readers for legacy Office and Outlook files with two
+independent parsers. It needs package access, but the engine does not.
+`tools/make_legacy_fixtures.ps1` rebuilds the Office-made `.doc`, `.xls` and `.ppt` fixtures with
+Microsoft Office.
