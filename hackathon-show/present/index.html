@@ -1,0 +1,60 @@
+<!doctype html><html><head><meta charset="utf-8"><title>EHS document consolidation with Archon</title><style>@font-face{font-family:Inter;src:url(fonts/inter-500.woff2) format('woff2');font-weight:500}@font-face{font-family:Inter;src:url(fonts/inter-700.woff2) format('woff2');font-weight:700}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070c;font-family:Inter,sans-serif}
+#stage{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#07090F;overflow:hidden}
+#mapbox{position:absolute;left:72px;top:4px;width:1776px;height:999px;overflow:hidden;cursor:grab;border-radius:12px}
+#mapbox.drag{cursor:grabbing} #mz{position:absolute;left:0;top:0;width:1776px;height:999px;transform-origin:0 0}
+iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform:scale(0.925);transform-origin:0 0;pointer-events:none}
+#zoomui{position:absolute;left:84px;top:14px;display:flex;gap:6px;z-index:8}
+#zoomui button{font:700 16px Inter;width:34px;height:30px;border-radius:8px;border:1px solid rgba(148,163,184,.35);background:rgba(14,21,37,.85);color:#E2E8F0;cursor:pointer}
+#zoomui span{font:600 13px Inter;color:rgba(148,163,184,.7);align-self:center;margin-left:4px}
+.hs{position:absolute;border-radius:calc(18px * var(--iz,1));border:calc(2px * var(--iz,1)) solid transparent;transition:border-color .15s,background .15s,box-shadow .15s;z-index:5}
+.hs:hover{border-color:rgba(96,165,250,.85);background:rgba(96,165,250,.08);box-shadow:0 0 24px rgba(96,165,250,.35)}
+.tip{position:absolute;left:50%;bottom:calc(100% + 8px * var(--iz,1));transform:translateX(-50%) scale(var(--iz,1));transform-origin:50% 100%;white-space:nowrap;background:#0E1525;border:1px solid rgba(96,165,250,.6);
+  color:#E2E8F0;font:600 18px Inter;padding:7px 12px;border-radius:9px;opacity:0;pointer-events:none;transition:opacity .15s}
+.hs:hover .tip{opacity:1}
+.hint{position:absolute;right:26px;top:8px;font:500 14px Inter;color:rgba(148,163,184,.55)}
+
+.agenda{position:absolute;left:0;top:1022px;width:1920px;height:58px}
+.pill{position:absolute;top:8px;height:40px;border-radius:20px;border:1px solid rgba(148,163,184,.28);background:#0E1525;color:#E2E8F0;font:700 17px Inter;
+  display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer}
+.pill:hover,.pill.open{border-color:#60A5FA;background:#13203A} .pill .n{font:700 12px Inter;color:#5B6B86} .pill .w{font:600 13px Inter;color:#60A5FA}
+.pop{position:absolute;bottom:64px;width:480px;padding:14px 16px 10px;border-radius:14px;background:rgba(14,21,37,.97);border:1px solid rgba(96,165,250,.45);
+  box-shadow:0 20px 60px rgba(0,0,0,.6);display:none;z-index:20} .pop.open{display:block}
+.gh{font:700 17px Inter;color:#60A5FA;margin-bottom:6px}
+.row{display:flex;align-items:center;gap:10px;height:32px;padding:0 8px;margin-left:-8px;border-radius:7px;color:#E2E8F0;text-decoration:none;font:500 17px Inter;white-space:nowrap;overflow:hidden}
+.row:hover{background:rgba(96,165,250,.14)} .row .w{font:700 13px Inter;color:#5B6B86;min-width:40px}
+</style></head><body><div id="stage">
+<div id="mapbox"><div id="mz"><iframe src="01-map.html#still" tabindex="-1"></iframe>
+<a class="hs" draggable="false" href="02-one-copy.html" style="left:349px;top:489px;width:131px;height:119px"><span class="tip">Inventory: one verified copy</span></a><a class="hs" draggable="false" href="02-one-copy.html" style="left:941px;top:489px;width:131px;height:119px"><span class="tip">Layout: filed by program</span></a><a class="hs" draggable="false" href="02-one-copy.html" style="left:1059px;top:489px;width:131px;height:119px"><span class="tip">Stage: hash-verified copies</span></a><a class="hs" draggable="false" href="03-ai-loop.html" style="left:586px;top:266px;width:332px;height:342px"><span class="tip">The AI only judges</span></a><a class="hs" draggable="false" href="04-gap-screen.html" style="left:822px;top:489px;width:131px;height:119px"><span class="tip">Gaps: coverage, not compliance</span></a><a class="hs" draggable="false" href="05-accept-gate.html" style="left:1325px;top:489px;width:413px;height:166px"><span class="tip">You accept, separately</span></a></div></div>
+<div id="zoomui"><button onclick="zoomBy(1.3)">+</button><button onclick="zoomBy(1/1.3)">-</button><button onclick="reset()">0</button><span id="zl">Scroll to zoom, drag to move</span></div>
+<div class="hint">Click any part. G: every animation</div>
+<div class="agenda"><button class="pill" data-g="0" style="left:859px;width:202px"><span class="n">1</span>The workflow<span class="w"></span></button></div><div class="pop" id="pop0" style="left:720px"><div class="gh">The workflow</div><a class="row" href="01-map.html"><span class="w"></span>The map</a><a class="row" href="02-one-copy.html"><span class="w"></span>Many copies become one</a><a class="row" href="03-ai-loop.html"><span class="w"></span>The AI only judges</a><a class="row" href="04-gap-screen.html"><span class="w"></span>Gaps: coverage, not compliance</a><a class="row" href="05-accept-gate.html"><span class="w"></span>You accept, separately</a></div></div>
+<script>
+var st=document.getElementById('stage');function fit(){var s=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform='translate('+((innerWidth-1920*s)/2)+'px,'+((innerHeight-1080*s)/2)+'px) scale('+s+')';}
+addEventListener('resize',fit);fit();
+var box=document.getElementById('mapbox'),mz=document.getElementById('mz'),BW=1776,BH=999,z=1,tx=0,ty=0,drag=null,moved=false;
+function sc(){return st.getBoundingClientRect().width/1920;}
+function apply(){tx=Math.min(0,Math.max(BW*(1-z),tx));ty=Math.min(0,Math.max(BH*(1-z),ty));mz.style.transform='translate('+tx+'px,'+ty+'px) scale('+z+')';mz.style.setProperty('--iz',1/z);
+  document.getElementById('zl').textContent=z>1.01?Math.round(z*100)+'%  (0 to reset)':'Scroll to zoom, drag to move';}
+function zoomAt(nz,cx,cy){nz=Math.max(1,Math.min(4,nz));tx=cx-(cx-tx)*nz/z;ty=cy-(cy-ty)*nz/z;z=nz;apply();}
+function zoomBy(f){zoomAt(z*f,BW/2,BH/2);}
+function reset(){z=1;tx=0;ty=0;apply();}
+function local(e){var r=box.getBoundingClientRect(),k=sc();return [(e.clientX-r.left)/k,(e.clientY-r.top)/k];}
+box.addEventListener('wheel',function(e){e.preventDefault();var p=local(e);zoomAt(z*Math.exp(-e.deltaY*0.0018),p[0],p[1]);},{passive:false});
+box.addEventListener('mousedown',function(e){if(e.button!==0)return;var p=local(e);drag={x:p[0],y:p[1],tx:tx,ty:ty};moved=false;});
+addEventListener('mousemove',function(e){if(!drag)return;var p=local(e),dx=p[0]-drag.x,dy=p[1]-drag.y;if(!moved&&Math.hypot(dx,dy)<6)return;moved=true;box.classList.add('drag');tx=drag.tx+dx;ty=drag.ty+dy;apply();});
+addEventListener('mouseup',function(){drag=null;box.classList.remove('drag');});
+box.addEventListener('click',function(e){if(moved){e.preventDefault();e.stopPropagation();moved=false;}},true);
+box.addEventListener('dblclick',function(e){e.preventDefault();reset();});
+addEventListener('keydown',function(e){var k=e.key;if(k==='+'||k==='=')zoomBy(1.3);else if(k==='-'||k==='_')zoomBy(1/1.3);else if(k==='0')reset();else if(k==='f'||k==='F')motion();});
+var openG=-1;function pop(g){document.querySelectorAll('.pop').forEach(function(p,j){p.classList.toggle('open',j===g)});document.querySelectorAll('.pill').forEach(function(p,j){p.classList.toggle('open',j===g)});openG=g;}
+document.querySelectorAll('.pill').forEach(function(p){p.addEventListener('click',function(e){e.stopPropagation();var g=+p.dataset.g;pop(openG===g?-1:g);});});
+addEventListener('click',function(e){if(!e.target.closest('.pop'))pop(-1);});
+addEventListener('keydown',function(e){var k=e.key;if(k>='1'&&k<='9'&&+k<=document.querySelectorAll('.pill').length){var g=+k-1;pop(openG===g?-1:g);}else if(k==='Escape')pop(-1);else if(k==='g'||k==='G')location.href='all.html';});
+var bc=null;try{bc=new BroadcastChannel('explainer-present');}catch(e){}
+function send(){if(bc)bc.postMessage({type:'state',name:'map',title:'Home'});}
+function motion(){if(bc)bc.postMessage({type:'ambient'});}
+if(bc)bc.onmessage=function(m){var d=m.data||{};if(d.type==='open')location.href=d.name+'.html';else if(d.type==='hello')send();
+  else if(d.type==='ambient-state'){var mb=document.getElementById('mot');if(mb)mb.textContent='Motion: '+(d.on?'On':'Off');}};
+send();
+</script></body></html>

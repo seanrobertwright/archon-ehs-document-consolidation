@@ -1,0 +1,11 @@
+{
+ "title": "EHS document consolidation with Archon",
+ "home": {"map": "01-map", "motion": false, "hotspots": [
+  {"ids": ["ninventory", "ninventoryL"], "open": "02-one-copy", "tip": "Inventory: one verified copy"},
+  {"ids": ["nlayout", "nlayoutL"], "open": "02-one-copy", "tip": "Layout: filed by program"},
+  {"ids": ["nstage", "nstageL"], "open": "02-one-copy", "tip": "Stage: hash-verified copies"},
+  {"ids": ["nclassify", "nclassifyL", "nai", "naiL"], "open": "03-ai-loop", "tip": "The AI only judges"},
+  {"ids": ["ngaps", "ngapsL"], "open": "04-gap-screen", "tip": "Gaps: coverage, not compliance"},
+  {"ids": ["ncandidate", "ncandidateL", "candS", "naccept", "nacceptL", "nmaster", "nmasterL"], "open": "05-accept-gate", "tip": "You accept, separately"}
+ ]}
+}

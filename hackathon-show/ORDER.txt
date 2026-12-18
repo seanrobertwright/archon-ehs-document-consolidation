@@ -1,0 +1,6 @@
+# Presenting order. One animation per line:  name | Part | when (optional)
+01-map | The workflow
+02-one-copy | The workflow
+03-ai-loop | The workflow
+04-gap-screen | The workflow
+05-accept-gate | The workflow
