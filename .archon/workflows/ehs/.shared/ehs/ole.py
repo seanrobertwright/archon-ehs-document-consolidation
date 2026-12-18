@@ -16,6 +16,7 @@ FREESECT, ENDOFCHAIN, FATSECT, DIFSECT = 0xFFFFFFFF, 0xFFFFFFFE, 0xFFFFFFFD, 0xF
 NOSTREAM = 0xFFFFFFFF
 MAX_STREAM_BYTES = 256 * 1024 * 1024
 MAX_ENTRIES = 100_000
+MAX_DEPTH = 64  # storage nesting; real files use two or three levels
 
 
 class OleError(ValueError):
@@ -76,7 +77,7 @@ class OleFile:
         if n_minifat and first_minifat not in (ENDOFCHAIN, FREESECT):
             raw = self._chain_bytes(first_minifat, None)
             self.minifat = list(struct.unpack_from(f"<{len(raw) // 4}I", raw, 0))
-        self._link(0, set())
+        self._link_all()
 
     # ---------- low level
     def _sector(self, number: int) -> bytes:
@@ -129,26 +130,33 @@ class OleFile:
             raise OleError("empty directory")
         return entries
 
-    def _link(self, index: int, visiting: set[int]) -> None:
-        """Flatten each storage's red-black tree of children into a name map, bounded."""
-        if index in visiting:
-            raise OleError("cyclic directory tree")
-        visiting.add(index)
-        entry = self.entries[index]
-        stack, seen = [entry.child], set()
-        while stack:
-            i = stack.pop()
-            if i == NOSTREAM:
-                continue
-            if i >= len(self.entries) or i in seen:
-                raise OleError("invalid directory link")
-            seen.add(i)
-            child = self.entries[i]
-            entry.children[child.name.lower()] = i
-            stack.extend((child.left, child.right))
-        for i in entry.children.values():
-            if self.entries[i].kind == 1:
-                self._link(i, visiting)
+    def _link_all(self) -> None:
+        """Flatten each storage's red-black tree of children into a name map.
+
+        Iterative and linear: every directory entry may belong to exactly one storage, so a
+        crafted file that shares subtrees between storages, or nests storages in a cycle, is
+        rejected instead of being walked repeatedly. Storage nesting is capped at MAX_DEPTH.
+        """
+        owned: set[int] = {0}
+        pending = [(0, 0)]  # (storage index, nesting depth)
+        while pending:
+            index, depth = pending.pop()
+            if depth > MAX_DEPTH:
+                raise OleError("storages nested too deeply")
+            entry = self.entries[index]
+            stack = [entry.child]
+            while stack:
+                i = stack.pop()
+                if i == NOSTREAM:
+                    continue
+                if i >= len(self.entries) or i in owned:
+                    raise OleError("invalid or shared directory link")
+                owned.add(i)
+                child = self.entries[i]
+                entry.children[child.name.lower()] = i
+                stack.extend((child.left, child.right))
+                if child.kind == 1:
+                    pending.append((i, depth + 1))
 
     # ---------- public
     def _resolve(self, path: str) -> Entry | None:

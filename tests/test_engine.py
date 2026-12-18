@@ -6,6 +6,7 @@ import io
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -780,6 +781,60 @@ class LegacyFormats(unittest.TestCase):
                 result = extract.extract_bytes(data, kind)
                 self.assertEqual(result.status, "failed", kind)
                 self.assertEqual(result.exceptions[0][0], "corrupt", (kind, result.exceptions))
+
+    def test_deeply_nested_storages_fail_closed(self):
+        import cfb
+
+        tree: dict = {"leaf": b"x"}
+        for _ in range(80):  # deeper than ole.MAX_DEPTH; the old recursive walk would recurse here
+            tree = {"s": tree}
+        result = extract.extract_bytes(cfb.write(tree), "msg")
+        self.assertEqual((result.status, result.exceptions[0][0]), ("failed", "corrupt"))
+        self.assertIn("nested too deeply", result.exceptions[0][1])
+
+    def test_directory_entry_shared_by_two_storages_rejected(self):
+        import cfb
+
+        data = bytearray(cfb.write({"A": {"x": b"1"}, "B": {"y": b"2"}}))
+
+        def entry(name: str) -> int:  # byte offset of a directory entry, from its name field
+            field = (name.encode("utf-16-le") + b"\x00\x00").ljust(64, b"\x00") + struct.pack("<H", len(name) * 2 + 2)
+            return bytes(data).index(field)
+
+        root = entry("Root Entry")
+        x_index = (entry("x") - root) // 128
+        struct.pack_into("<I", data, entry("B") + 76, x_index)  # B's child now points into A's subtree
+        result = extract.extract_bytes(bytes(data), "msg")
+        self.assertEqual((result.status, result.exceptions[0][0]), ("failed", "corrupt"))
+        self.assertIn("shared directory link", result.exceptions[0][1])
+
+    def test_word_piece_table_cannot_claim_more_text_than_allowed(self):
+        from ehs import legacy
+
+        data = bytearray(self.fixture("hot-work-legacy.doc"))
+        fib = next(i for i in range(512, len(data), 512) if data[i : i + 2] == b"\xec\xa5")
+        struct.pack_into("<i", data, fib + 0x4C, legacy.MAX_DOC_CHARS + 1)  # ccpText
+        result = extract.extract_bytes(bytes(data), "doc")
+        self.assertEqual((result.status, result.exceptions[0][0]), ("failed", "corrupt"))
+        self.assertIn("over the", result.exceptions[0][1])
+
+    def test_excel_record_budget_covers_every_pass(self):
+        from ehs import legacy
+
+        data = self.fixture("extinguisher-log-legacy.xls")
+        stream = legacy.open_ole(data).read("Workbook")
+        records, pos = 0, 0
+        while pos + 4 <= len(stream):
+            records += 1
+            pos += 4 + struct.unpack_from("<H", stream, pos + 2)[0]
+        original = legacy.MAX_RECORDS
+        legacy.MAX_RECORDS = records + 2  # one pass fits; the sheet passes on top of it must not
+        try:
+            result = extract.extract_bytes(data, "xls")
+        finally:
+            legacy.MAX_RECORDS = original
+        self.assertEqual((result.status, result.exceptions[0][0]), ("failed", "corrupt"))
+        self.assertIn("record count", result.exceptions[0][1])
 
     def test_encrypted_word_document_reported(self):
         data = bytearray(self.fixture("hot-work-legacy.doc"))

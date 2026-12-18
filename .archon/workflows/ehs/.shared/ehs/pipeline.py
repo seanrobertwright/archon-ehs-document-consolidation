@@ -325,7 +325,6 @@ def _visible_exceptions(cfg: Config, conn, run_id: str, model) -> dict:
 
 def _check_dashboard_links(candidate: Path) -> int:
     """Every staged-copy and wiki link written into dashboard data must resolve."""
-    import re
     from urllib.parse import unquote
 
     failures = 0

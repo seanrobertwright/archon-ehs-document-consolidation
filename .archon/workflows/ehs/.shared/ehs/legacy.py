@@ -13,9 +13,11 @@ import struct
 from dataclasses import dataclass, field
 
 from . import clock
-from .ole import OleError, OleFile
+from .ole import OleFile
 
-MAX_RECORDS = 2_000_000
+MAX_RECORDS = 2_000_000  # per file, shared by every pass over it
+MAX_DOC_CHARS = 20_000_000
+MAX_SHEETS = 1_000
 MAX_CELLS = 1_000_000
 
 
@@ -91,19 +93,29 @@ def parse_doc(ole: OleFile) -> Parsed:
     if n <= 0:
         raise LegacyError("empty piece table")
     cps = struct.unpack_from(f"<{n + 1}I", plc, 0)
+    # Only the stories' own characters are ever used, so collection stops there; a piece table
+    # that claims more text than the stories, or points outside the stream, cannot amplify.
+    needed = sum(max(c, 0) for c in ccp[:8])
+    if needed > MAX_DOC_CHARS:
+        raise LegacyError(f"document claims {needed} characters, over the {MAX_DOC_CHARS} limit")
     chars: list[str] = []
+    total = 0
     for i in range(n):
+        if total >= needed:
+            break
         start, end = cps[i], cps[i + 1]
-        if end < start or end - start > 50_000_000:
+        if end < start:
             raise LegacyError("invalid piece boundaries")
         fc, = struct.unpack_from("<I", plc, (n + 1) * 4 + i * 8 + 2)
-        count = end - start
+        count = min(end - start, needed - total)
         if fc & 0x40000000:
-            offset = (fc & 0x3FFFFFFF) // 2
-            chars.append(word[offset : offset + count].decode("cp1252", "replace"))
+            offset, width, encoding = (fc & 0x3FFFFFFF) // 2, 1, "cp1252"
         else:
-            offset = fc & 0x3FFFFFFF
-            chars.append(word[offset : offset + count * 2].decode("utf-16-le", "replace"))
+            offset, width, encoding = fc & 0x3FFFFFFF, 2, "utf-16-le"
+        if offset + count * width > len(word):
+            raise LegacyError("piece points outside the WordDocument stream")
+        chars.append(word[offset : offset + count * width].decode(encoding, "replace"))
+        total += count
     text = "".join(chars)
     stories = ["main text", "footnotes", "headers and footers", None, "comments", "endnotes", "text boxes", "header text boxes"]
     # ccp indexes: 0 text, 1 footnotes, 2 headers, 3 reserved (macro), 4 comments, 5 endnotes, 6 textboxes, 7 header textboxes
@@ -131,15 +143,16 @@ def parse_doc(ole: OleFile) -> Parsed:
 
 
 # ================================================================ Excel 97-2003
-def _records(stream: bytes):
-    pos, count = 0, 0
+def _records(stream: bytes, start: int, budget: list[int]):
+    """BIFF records from an absolute offset. budget is shared by every pass over one file."""
+    pos = start
     while pos + 4 <= len(stream):
         kind, length = struct.unpack_from("<HH", stream, pos)
+        budget[0] -= 1
+        if budget[0] < 0:
+            raise LegacyError("record count exceeds the limit")
         yield pos, kind, stream[pos + 4 : pos + 4 + length]
         pos += 4 + length
-        count += 1
-        if count > MAX_RECORDS:
-            raise LegacyError("record count exceeds the limit")
 
 
 class _Chunks:
@@ -241,15 +254,18 @@ def parse_xls(ole: OleFile) -> Parsed:
     sst_chunks: list[bytes] = []
     in_sst = False
     external = False
-    for pos, kind, data in _records(stream):
+    budget = [MAX_RECORDS]
+    for pos, kind, data in _records(stream, 0, budget):
         if kind == 0x0809 and pos == 0 and struct.unpack_from("<H", data, 0)[0] != 0x0600:
             raise LegacyError("not a BIFF8 workbook")
         if kind == 0x002F:
             raise Encrypted("workbook is encrypted")
         if kind == 0x0085 and len(data) >= 8:
             offset, = struct.unpack_from("<I", data, 0)
-            if data[5] == 0x00:  # worksheet; charts and macro sheets carry no cell text here
+            if data[5] == 0x00 and 0 < offset < len(stream):  # worksheets only; offsets in range
                 sheets[offset] = _unicode_string(data, 6, 1)[0]
+                if len(sheets) > MAX_SHEETS:
+                    raise LegacyError(f"more than {MAX_SHEETS} worksheets")
         if kind == 0x00FC:
             sst_chunks, in_sst = [data], True
             continue
@@ -281,7 +297,7 @@ def parse_xls(ole: OleFile) -> Parsed:
         cells: dict[tuple[int, int], str] = {}
         pending_string: tuple[int, int] | None = None
         started = False
-        for pos, kind, data in _records(stream[offset:]):
+        for pos, kind, data in _records(stream, offset, budget):
             if kind == 0x0809:
                 if started:
                     break
@@ -596,5 +612,5 @@ def parse_msg(ole: OleFile, base: str = "", depth: int = 0) -> Message:
 def open_ole(data: bytes) -> OleFile:
     try:
         return OleFile(data)
-    except (OleError, struct.error, IndexError) as exc:
-        raise LegacyError(f"compound file unreadable: {str(exc)[:120]}") from exc
+    except Exception as exc:  # hostile input of any shape is a reported defect, never a crash
+        raise LegacyError(f"compound file unreadable: {type(exc).__name__}: {str(exc)[:120]}") from exc

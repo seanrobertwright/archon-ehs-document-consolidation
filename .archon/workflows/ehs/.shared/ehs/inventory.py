@@ -18,7 +18,6 @@ from pathlib import Path, PurePosixPath
 
 from . import clock, db, legacy
 from .config import Config, Root, boundary_for
-from .ole import OleError
 from .ole import kind_of as ole_kind_of
 from .util import ChangedDuringRead, hash_file, log, long_path, sha256_bytes, stable_id
 
@@ -37,7 +36,7 @@ def ole_kind(data: bytes) -> str | None:
     """The application of an OLE compound file, from its streams; None when unreadable."""
     try:
         return ole_kind_of(legacy.open_ole(data))
-    except (legacy.LegacyError, OleError):
+    except Exception:  # an unreadable container is typed by its extension instead
         return None
 
 
@@ -394,7 +393,7 @@ class Inventory:
     def _expand_msg(self, root, roles, rel, parent_occ, data, access, depth, budget, prefix):
         try:
             message = legacy.parse_msg(legacy.open_ole(data))
-        except (legacy.LegacyError, OleError, KeyError, ValueError) as exc:  # malformed mail is data, never a crash
+        except Exception as exc:  # malformed mail is data, never a crash
             db.add_exception(self.conn, self.run_id, "inventory", parent_occ, "email_unparseable", str(exc)[:200])
             return
         for index, (filename, blob, note) in enumerate(message.attachments, start=1):

@@ -14,7 +14,6 @@ import io
 import re
 import shutil
 import sqlite3
-import struct
 import subprocess
 import tempfile
 import zipfile
@@ -24,7 +23,6 @@ from xml.etree import ElementTree
 from . import clock, db, legacy
 from .config import Config
 from .inventory import read_occurrence_bytes
-from .ole import OleError
 from .util import log, sha256_text
 
 EXTRACTOR_VERSION = "1"
@@ -390,8 +388,8 @@ def extract_legacy(data: bytes, kind: str) -> Result:
             return extract_msg(ole)
     except legacy.Encrypted as exc:
         return Result(status="failed", exceptions=[("password_protected", str(exc))], parser=parser)
-    except (legacy.LegacyError, OleError, KeyError, struct.error, IndexError) as exc:
-        return Result(status="failed", exceptions=[("corrupt", f"{kind}: {str(exc)[:160]}")], parser=parser)
+    except Exception as exc:  # any parser failure on hostile input is recorded, never raised
+        return Result(status="failed", exceptions=[("corrupt", f"{kind}: {type(exc).__name__}: {str(exc)[:160]}")], parser=parser)
     if macros:
         result.exceptions.append(("macros_present", "macro project present; not executed"))
     return result

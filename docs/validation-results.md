@@ -10,7 +10,7 @@ round left untested. All data was synthetic. No real document was read.
 | Check | Kind | Result |
 |---|---|---|
 | `archon validate workflows` and `archon workflow test ehs` | live loader; **mocked** fixtures | both workflows valid; 9 of 9 fixtures pass, including the three expected-red paths |
-| `python -m unittest discover -s tests` | **live engine code**, synthetic files | 52 tests pass, 11 of them new: legacy Office and `.msg` reading, hostile and encrypted compound files, cross-format attachment deduplication, and the shipped example config |
+| `python -m unittest discover -s tests` | **live engine code**, synthetic files | 56 tests pass, 15 of them new: legacy Office and `.msg` reading, hostile and encrypted compound files, resource caps, cross-format attachment deduplication, and the shipped example config. The four resource-cap tests were also run against the earlier parser code and failed there |
 | `tools/crosscheck_legacy.py` against olefile and extract-msg | **live**, independent parsers | 0 mismatches in 20 checks: every stream of the three Office-made fixtures is byte-identical, and the `.msg` subject, sender, date, body and attachments agree |
 | Real Archon staging run, hosted AI off, paused and resumed | **live** Archon run | `archon workflow pause` held the run; `archon workflow resume` continued it to `completed`, outcome `succeeded`. Candidate `partial` (one unreadable folder on purpose). Every release check passed: 54 of 54 occurrences accounted for, 39 of 39 copies hash-verified and traceable, 0 of 47 sources modified, 0 broken links among 86, and the empty decisions check reported `unknown`. The `.msg` was filed under `Records/<subject>/2024/` |
 | Real `ehs-release-accept` run with `decision=reject` | **live** Archon run | completed; the rejection was recorded and Master was left untouched (it was never created) |
@@ -73,6 +73,10 @@ round left untested. All data was synthetic. No real document was read.
 - The file type comes from the compound file's streams, not the extension. A damaged compound
   file, a truncated one and one with a cyclic sector chain each fail as `corrupt`, and an encrypted
   Word file fails as `password_protected`, without a crash or a hang.
+- Resource caps on crafted compound files: storages nested deeper than the cap, a directory entry
+  claimed by two storages, a Word piece table claiming more text than the limit, and an Excel
+  workbook whose passes together exceed the shared record budget. Each fails as `corrupt`, and any
+  unexpected parser error is recorded the same way instead of stopping the stage.
 - The MCP adapter over stdio: tools are listed, results are scoped, path arguments are refused,
   and the adapter is disabled by default.
 - Config validation: overlap in both directions, outputs inside Git, bad values reported in one
